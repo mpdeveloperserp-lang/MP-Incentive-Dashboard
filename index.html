@@ -455,6 +455,16 @@ html:not([data-theme="dark"]) .glass-bg{display:none}
 html:not([data-theme="dark"]) .watermark{display:none}
 html:not([data-theme="dark"]) .topbar,html:not([data-theme="dark"]) .sb,html:not([data-theme="dark"]) .card,html:not([data-theme="dark"]) .chart-card,html:not([data-theme="dark"]) .filter-bar,html:not([data-theme="dark"]) .table-card,html:not([data-theme="dark"]) .last-updated-badge,html:not([data-theme="dark"]) .ikpi,html:not([data-theme="dark"]) .stk-blk,html:not([data-theme="dark"]) .box{background:#FFFFFF;-webkit-backdrop-filter:none;backdrop-filter:none}
 html:not([data-theme="dark"]) input,html:not([data-theme="dark"]) select,html:not([data-theme="dark"]) textarea{background:#FFFFFF}
+
+.rp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.rp-tile{display:flex;flex-direction:column;gap:8px;text-align:center;padding:22px 18px;border:1.5px dashed #CBD2DC;border-radius:16px;cursor:pointer;transition:border-color .2s,background .2s,transform .2s;min-height:170px}
+.rp-tile:hover,.rp-tile.drag{border-color:var(--accent);background:rgba(232,123,37,.05);transform:translateY(-2px)}
+.rp-tile.ok{border-style:solid;border-color:#3F9585;background:rgba(63,149,133,.06)}
+.rp-n{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.rp-c{font-weight:700;font-size:15px}.rp-tile.ok .rp-c{color:#2E7D6B}
+.rp-d{font-size:12.5px;color:var(--muted);line-height:1.5}.rp-l{font-size:12px;color:var(--muted);margin-top:auto}
+html[data-theme="dark"] .rp-tile{border-color:rgba(255,255,255,.2)}
+@media (max-width:700px){.rp-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1610,13 +1620,17 @@ async function importStockWB(wb){
 function reportKind(wb){const rows=readRows(wb.Sheets[wb.SheetNames[0]]).slice(0,15).map(r=>r.map(norm));
   if(rows.some(r=>r.includes('booked by')))return 'bookings';
   if(rows.some(r=>r.includes('unit no')&&r.includes('status')))return 'stock';return ''}
-async function doUpload(){const fs_=[...$('#upFile').files];if(!fs_.length)return toast('Choose the Excel file first','err');const done=[];
-  for(const f of fs_){try{const wb=await readWorkbook(f);const k=reportKind(wb);
-      if(k==='bookings'){const res=await importBookingsWB(wb);LAST_IMPORT=res;await audit('Bookings uploaded',`${f.name}: ${res.total} rows, ${res.added} new, ${res.updated} updated, ${res.newCancel} newly cancelled`);done.push(`Bookings: ${res.total} rows`)}
-      else if(k==='stock'){const R=await importStockWB(wb);LAST_STOCK=R;await audit('Stock uploaded',`${f.name}: ${R.total} units, ${R.added} new, ${R.changed} changed, ${R.missing} missing`);done.push(`Stock: ${R.total} units`)}
-      else{toast(`${f.name}: not recognised — expected the Sales Customer Detail Report or the Sales & Stock Summary Report`,'err');continue}}
-    catch(e){console.error(e);toast(`${f.name}: upload failed — ${e.message}`,'err')}}
-  if(done.length){toast('Loaded · '+done.join(' · '));render()}}
+let UP_FILES={};
+async function upPick(slot,f){if(!f)return;try{const wb=await readWorkbook(f);const k=reportKind(wb);
+  if(!k)return toast(`${f.name}: not recognised — expected the Sales Customer Detail Report or the Sales & Stock Summary Report`,'err');
+  if(k!==slot)toast(`${f.name} is the ${k==='stock'?'Sales & Stock Summary':'Sales Customer Detail'} report — moved to box ${k==='stock'?2:1}`);
+  UP_FILES[k]={name:f.name,wb};render()}catch(e){toast(f.name+': could not read the file — '+e.message,'err')}}
+async function doUpload(){const done=[];
+  for(const k of ['bookings','stock']){const F=UP_FILES[k];if(!F)continue;try{
+      if(k==='bookings'){const res=await importBookingsWB(F.wb);LAST_IMPORT=res;await audit('Bookings uploaded',`${F.name}: ${res.total} rows, ${res.added} new, ${res.updated} updated, ${res.newCancel} newly cancelled`);done.push(`Bookings: ${res.total} rows`)}
+      else{const R=await importStockWB(F.wb);LAST_STOCK=R;await audit('Stock uploaded',`${F.name}: ${R.total} units, ${R.added} new, ${R.changed} changed, ${R.missing} missing`);done.push(`Stock: ${R.total} units`)}}
+    catch(e){console.error(e);toast(`${F.name}: upload failed — ${e.message}`,'err')}}
+  UP_FILES={};if(done.length)toast('Loaded · '+done.join(' · '));render()}
 let LAST_STOCK=null;
 async function doStockImport(){const f=$('#stFile').files[0];if(!f)return toast('Choose the Excel file first','err');
   try{const wb=await readWorkbook(f);const R=await importStockWB(wb);LAST_STOCK=R;await audit('Stock uploaded',`${f.name}: ${R.total} units, ${R.added} new, ${R.changed} changed, ${R.missing} missing`);toast('Stock loaded: '+R.total+' units');render()}catch(e){console.error(e);toast('Upload failed: '+e.message,'err')}}
@@ -1838,9 +1852,16 @@ function mgmtStock(){const us=DB.units.filter(u=>!u.missing&&projOK(u.project,u.
 
 /* ---------- Upload page: two reports ---------- */
 function rUpload(){const meta=DB.config.find(x=>x.id==='stockMeta');const lb=DB.audit.filter(a=>a.action==='Bookings uploaded').sort((a,b)=>b.at.localeCompare(a.at))[0];
-  let h=`<div class="card"><h3>Upload IN4 report</h3><p class="small mu">Choose the <b>Sales Customer Detail Report</b> (bookings), the <b>Sales &amp; Stock Summary Report</b> (stock), or both together — the ERP recognises each file from its columns and loads it into the right place.</p>
-    <div class="row"><input type="file" id="upFile" accept=".xlsx,.xls,.csv" multiple><button class="btn btn-accent" onclick="doUpload()">${SVG(IC.upload)}Upload</button></div>
-    <div class="row small mu" style="margin-top:12px;gap:22px"><span>Bookings: ${lb?`last loaded ${new Date(lb.at).toLocaleString('en-IN')}`:'not loaded yet'}</span><span>Stock: ${meta?`last loaded ${new Date(meta.at).toLocaleString('en-IN')} · ${meta.total} units`:'not loaded yet'}</span></div></div>`;
+  const tile=(k,n,title,erp,desc,last)=>`<label class="rp-tile ${UP_FILES[k]?'ok':''}" id="rp_${k}" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="event.preventDefault();this.classList.remove('drag');upPick('${k}',event.dataTransfer.files[0])">
+     <input type="file" accept=".xlsx,.xls,.csv" onchange="upPick('${k}',this.files[0])" hidden>
+     <div class="rp-n">${n} · ${title}</div>
+     <div class="rp-c">${UP_FILES[k]?`✓ ${esc(UP_FILES[k].name)}`:'Click to choose file (.xlsx)'}</div>
+     <div class="rp-d">ERP report name: "${erp}" — ${desc}</div>
+     <div class="rp-l">${last}</div></label>`;
+  let h=`<div class="card"><h3>Load the IN4 reports</h3><p class="small mu" style="margin-top:-6px">Choose one or both exports from IN4 ERP, then press Upload. You can also drag a file onto a box.</p>
+    <div class="rp-grid">${tile('bookings',1,'Sales Customer Detail Report','Sales Customer Detail Report','bookings, booked by, status and cancellation reason. Drives targets vs achieved.',lb?`Last loaded ${new Date(lb.at).toLocaleString('en-IN')}`:'Not loaded yet')}
+    ${tile('stock',2,'Sales &amp; Stock Summary Report','Sales &amp; Stock Summary Report','every unit with status, areas, customer and price. Drives the Stock page.',meta?`Last loaded ${new Date(meta.at).toLocaleString('en-IN')} · ${meta.total} units`:'Not loaded yet')}</div>
+    <div class="row" style="margin-top:16px;align-items:center"><button class="btn btn-accent" onclick="doUpload()" ${UP_FILES.bookings||UP_FILES.stock?'':'disabled'}>${SVG(IC.upload)}Upload</button><span class="small mu">${UP_FILES.bookings&&UP_FILES.stock?'Both reports ready.':UP_FILES.bookings||UP_FILES.stock?'One report chosen — you can upload it alone or add the other.':'Choose at least one report.'}</span>${UP_FILES.bookings||UP_FILES.stock?`<button class="btn sm" onclick="UP_FILES={};render()">Clear</button>`:''}</div></div>`;
   if(LAST_IMPORT){const L=LAST_IMPORT;h+=`<div class="card"><h3>Booking report — result</h3><div class="kpi-grid">${tile({l:'Rows read',v:L.total})}${tile({t:'t2',l:'New bookings',v:L.added})}${tile({t:'t3',l:'Updated',v:L.updated})}${tile({t:'t5',l:'Newly cancelled',v:L.newCancel})}${tile({t:'t2',l:'Linked to team',v:L.stamped})}${tile({t:'t4',l:'Not linked',v:L.unst})}</div>${L.unst?`<p><a href="#" onclick="go('team');return false">Link the missing names in Team Structure →</a></p>`:''}</div>`}
   if(LAST_STOCK){const R=LAST_STOCK;h+=`<div class="card"><h3>Stock report — result</h3><div class="kpi-grid">${tile({l:'Units loaded',v:R.total})}${Object.entries(R.status).map(([k,v],i)=>tile({t:['t2','t3','t5','t4'][i%4],l:k,v})).join('')}${tile({t:'t2',l:'New units',v:R.added})}${tile({t:'t3',l:'Status / customer changed',v:R.changed})}${tile({t:'t5',l:'No longer in report',v:R.missing})}</div>
     ${R.check.length?`<h4 style="margin:16px 0 6px">Differences against the report's own summary sheet (${R.check.length})</h4><div class="tw" style="max-height:300px"><table><thead><tr><th>Project</th><th>Sub project</th><th class="n">Summary: total / sold / available</th><th class="n">Unit list: total / sold / available</th></tr></thead><tbody>${R.check.map(c=>`<tr><td>${esc(c.p)}</td><td>${esc(c.sub)}</td><td class="n">${c.e.t} / ${c.e.s} / ${c.e.a}</td><td class="n">${c.x.t} / ${c.x.s} / ${c.x.a}</td></tr>`).join('')}</tbody></table></div><p class="small mu">The Stock page always shows every unit from the unit list (sheet 1).</p>`:'<p class="small" style="color:var(--pos)">Unit list matches the summary sheet for every project.</p>'}</div>`}
