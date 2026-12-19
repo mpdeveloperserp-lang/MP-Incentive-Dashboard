@@ -1654,6 +1654,7 @@ function rStock(){
   const opt=(arr,sel,blank)=>`<option value="">${blank}</option>`+arr.map(x=>`<option ${x===sel?'selected':''} value="${esc(x)}">${esc(x)}</option>`).join('');
   const cnt={};L.forEach(u=>{const k=statusInfo(u.status).name;cnt[k]=cnt[k]||{n:0,a:0,v:0};cnt[k].n++;cnt[k].a+=u.sba;cnt[k].v+=u.listed});
   const av=L.filter(u=>statusInfo(u.status).sellable);const avV=av.reduce((s,u)=>s+u.listed,0)/1e7,avA=av.reduce((s,u)=>s+u.sba,0);
+  const hd=L.filter(u=>norm(u.status)==='hold');const hdV=hd.reduce((s,u)=>s+u.listed,0)/1e7,hdA=hd.reduce((s,u)=>s+u.sba,0);
   const meta=DB.config.find(x=>x.id==='stockMeta');
   let h=`${meta?`<div class="last-updated-badge"><span class="dot"></span>Stock as of ${new Date(meta.at).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}<span class="muted-part">— ${meta.total} units from the IN4 Sales &amp; Stock Summary Report${meta.check?` · ${meta.check} project(s) differ from the report's summary sheet`:''}</span></div>`:''}
   <div class="card" style="padding:16px 18px"><div class="stk-f">
@@ -1673,7 +1674,7 @@ function rStock(){
   <div class="legend">${sts.map(s=>`<span class="lg" onclick="stSet('status',${jsAttr(F.status===s.name?'':s.name)})" title="Show only ${esc(s.name)}"><i style="background:${s.color}"></i>${esc(s.name)} <b>${(cnt[s.name]||{}).n||0}</b></span>`).join('')}</div></div>`;
   h+=`<div class="kpi-grid" style="margin-bottom:18px">${tile({l:'Units shown',v:L.length,cu:L.length,f:'int',s:`${Math.round(L.reduce((s,u)=>s+u.sba,0)).toLocaleString('en-IN')} sq ft`})}
     ${sts.filter(s=>cnt[s.name]).map((s,i)=>tile({i:i+1,t:['t2','t3','t4','t5'][i%4],l:s.name,v:cnt[s.name].n,cu:cnt[s.name].n,f:'int',s:`${Math.round(cnt[s.name].a).toLocaleString('en-IN')} sq ft · ${inr(cnt[s.name].v/1e7)}`,bar:L.length?cnt[s.name].n/L.length:0,drill:`stSet('status',${jsAttr(s.name)})`})).join('')}
-    ${tile({i:8,t:'t2',l:'Sellable stock value',v:inr(avV),cu:avV,f:'inr',s:`${av.length} units · ${Math.round(avA).toLocaleString('en-IN')} sq ft at listed price`})}</div>`;
+    ${tile({i:8,t:'t2',l:'Sellable stock value (Available + Hold)',v:inr(avV+hdV),cu:avV+hdV,f:'inr',s:`Available ${inr(avV)} · ${av.length} units<br>Hold ${inr(hdV)} · ${hd.length} units<br>${Math.round(avA+hdA).toLocaleString('en-IN')} sq ft at listed price`})}</div>`;
   // grid
   const byP={};L.forEach(u=>{const k=u.project+'||'+u.sub;(byP[k]=byP[k]||[]).push(u)});
   const keys=Object.keys(byP).sort(natCmp);const tileH=u=>{const s=statusInfo(u.status);return `<button type="button" class="ut" style="background:${s.color}" onclick="unitModal('${u.id}')" title="${esc(u.unit)} · ${esc(u.status)}${u.customer?' · '+esc(u.customer):''} · ${inr(u.listed/1e7)}${rateOf(u)?' · ₹'+Math.round(rateOf(u)).toLocaleString('en-IN')+'/sq ft':''}"><span class="un">${esc(u.unit)}</span><span class="ua">${Math.round(u.sba)}</span><span class="ar">↗</span></button>`};
