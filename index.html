@@ -466,16 +466,17 @@ select[multiple]{height:auto;padding:4px}
 /* =========================================================
    CONFIG – paste your Firebase web config here to go live
    ========================================================= */
+// STEP 1 – Firebase console > Project settings > General > Your apps > Web app > "Config": copy the 6 values in here.
 const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyA6_lE9sg9cX2gw_8cyWnhZWsiya8kTuaw",
+  authDomain: "mp-incentive-dashboard.firebaseapp.com",
+  projectId: "mp-incentive-dashboard",
+  storageBucket: "mp-incentive-dashboard.firebasestorage.app",
+  messagingSenderId: "61640320718",
+  appId: "1:61640320718:web:ce7ce56ff4e11caad1529f"
 };
-// Emails that are always admins (also add them in firestore.rules)
-const SUPER_ADMINS = ["PASTE_ADMIN_EMAIL"];
+// STEP 2 – your own login email (the main admin). Put the same email in firestore_erp.rules.
+const SUPER_ADMINS = ["saravanan@mpdevelopers.com"];
 
 // Cancellation reasons shown as "Cancelled". Other reasons (ReBooking Cancellation, Other, Due to Non Payment) are left out of the dashboard.
 const SHOW_CANCEL_REASONS = ['customer requested'];
@@ -1498,7 +1499,9 @@ async function start(){
     $('#gate').hidden=true;
     const email=u.email.toLowerCase();let role='',personId='';
     let profile='';try{const d=await fs.collection('users').doc(email).get();if(d.exists){role=d.data().role;personId=d.data().personId||'';profile=d.data().profile||''}}catch(e){}
-    if(SUPER_ADMINS.map(s=>s.toLowerCase()).includes(email))role='admin';
+    if(SUPER_ADMINS.map(s=>s.toLowerCase()).includes(email)){role='admin';
+      // first sign-in of the main admin: create their own users record so the database rules recognise them
+      try{const d=await fs.collection('users').doc(email).get();if(!d.exists||d.data().role!=='admin')await fs.collection('users').doc(email).set({role:'admin',profile:'admin',personId:personId||''},{merge:true})}catch(e){console.warn('admin bootstrap',e)}}
     if(!role&&profile)role='user';
     if(!role){$('#gate').innerHTML=`<div class="role-gate-inner"><p class="role-gate-eyebrow">Created by ERP Team Saravanan</p><h1>No access yet</h1><p class="role-gate-sub">${esc(email)} is not set up in MP Sales ERP. Please ask the ERP team to add you.</p><button class="btn btn-accent" onclick="auth.signOut()">Sign out</button></div>`;$('#gate').hidden=false;return}
     if(role==='admin')profile='admin';
