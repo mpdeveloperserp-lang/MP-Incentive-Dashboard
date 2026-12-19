@@ -1587,6 +1587,17 @@ async function importStockWB(wb){
   await Store.put('config',Object.assign({},DB.config.find(x=>x.id==='stockMeta')||{},{id:'stockMeta',at:nowISO(),by:ME.email,total:out.length,status:R.status,check:R.check.length}));
   return R;
 }
+
+function reportKind(wb){const rows=readRows(wb.Sheets[wb.SheetNames[0]]).slice(0,15).map(r=>r.map(norm));
+  if(rows.some(r=>r.includes('booked by')))return 'bookings';
+  if(rows.some(r=>r.includes('unit no')&&r.includes('status')))return 'stock';return ''}
+async function doUpload(){const fs_=[...$('#upFile').files];if(!fs_.length)return toast('Choose the Excel file first','err');const done=[];
+  for(const f of fs_){try{const wb=await readWorkbook(f);const k=reportKind(wb);
+      if(k==='bookings'){const res=await importBookingsWB(wb);LAST_IMPORT=res;await audit('Bookings uploaded',`${f.name}: ${res.total} rows, ${res.added} new, ${res.updated} updated, ${res.newCancel} newly cancelled`);done.push(`Bookings: ${res.total} rows`)}
+      else if(k==='stock'){const R=await importStockWB(wb);LAST_STOCK=R;await audit('Stock uploaded',`${f.name}: ${R.total} units, ${R.added} new, ${R.changed} changed, ${R.missing} missing`);done.push(`Stock: ${R.total} units`)}
+      else{toast(`${f.name}: not recognised — expected the Sales Customer Detail Report or the Sales & Stock Summary Report`,'err');continue}}
+    catch(e){console.error(e);toast(`${f.name}: upload failed — ${e.message}`,'err')}}
+  if(done.length){toast('Loaded · '+done.join(' · '));render()}}
 let LAST_STOCK=null;
 async function doStockImport(){const f=$('#stFile').files[0];if(!f)return toast('Choose the Excel file first','err');
   try{const wb=await readWorkbook(f);const R=await importStockWB(wb);LAST_STOCK=R;await audit('Stock uploaded',`${f.name}: ${R.total} units, ${R.added} new, ${R.changed} changed, ${R.missing} missing`);toast('Stock loaded: '+R.total+' units');render()}catch(e){console.error(e);toast('Upload failed: '+e.message,'err')}}
@@ -1889,10 +1900,9 @@ function mgmtStock(){const us=DB.units.filter(u=>!u.missing);if(!us.length)retur
 
 /* ---------- Upload page: two reports ---------- */
 function rUpload(){const meta=DB.config.find(x=>x.id==='stockMeta');const lb=DB.audit.filter(a=>a.action==='Bookings uploaded').sort((a,b)=>b.at.localeCompare(a.at))[0];
-  let h=`<div class="chart-grid even"><div class="card"><h3>1 · Sales Customer Detail Report</h3><p class="small mu">IN4 report name: "Sales Customer Detail Report" — bookings, booked by, status, cancellation reason. Drives targets vs achieved.</p>
-    <div class="row"><input type="file" id="bkFile" accept=".xlsx,.xls,.csv"><button class="btn btn-accent" onclick="doImport()">${SVG(IC.upload)}Upload</button></div>${lb?`<p class="small mu" style="margin-top:10px">Last upload ${new Date(lb.at).toLocaleString('en-IN')} — ${esc(lb.detail)}</p>`:''}</div>
-   <div class="card"><h3>2 · Sales &amp; Stock Summary Report</h3><p class="small mu">IN4 report name: "Sales &amp; Stock Summary Report" — every unit with status, areas, customer and price. Drives the Stock page.</p>
-    <div class="row"><input type="file" id="stFile" accept=".xlsx,.xls"><button class="btn btn-accent" onclick="doStockImport()">${SVG(IC.upload)}Upload</button></div>${meta?`<p class="small mu" style="margin-top:10px">Last upload ${new Date(meta.at).toLocaleString('en-IN')} — ${meta.total} units</p>`:''}</div></div>`;
+  let h=`<div class="card"><h3>Upload IN4 report</h3><p class="small mu">Choose the <b>Sales Customer Detail Report</b> (bookings), the <b>Sales &amp; Stock Summary Report</b> (stock), or both together — the ERP recognises each file from its columns and loads it into the right place.</p>
+    <div class="row"><input type="file" id="upFile" accept=".xlsx,.xls,.csv" multiple><button class="btn btn-accent" onclick="doUpload()">${SVG(IC.upload)}Upload</button></div>
+    <div class="row small mu" style="margin-top:12px;gap:22px"><span>Bookings: ${lb?`last loaded ${new Date(lb.at).toLocaleString('en-IN')}`:'not loaded yet'}</span><span>Stock: ${meta?`last loaded ${new Date(meta.at).toLocaleString('en-IN')} · ${meta.total} units`:'not loaded yet'}</span></div></div>`;
   if(LAST_IMPORT){const L=LAST_IMPORT;h+=`<div class="card"><h3>Booking report — result</h3><div class="kpi-grid">${tile({l:'Rows read',v:L.total})}${tile({t:'t2',l:'New bookings',v:L.added})}${tile({t:'t3',l:'Updated',v:L.updated})}${tile({t:'t5',l:'Newly cancelled',v:L.newCancel})}${tile({t:'t2',l:'Linked to team',v:L.stamped})}${tile({t:'t4',l:'Not linked',v:L.unst})}</div>${L.unst?`<p><a href="#" onclick="go('team');return false">Link the missing names in Team Structure →</a></p>`:''}</div>`}
   if(LAST_STOCK){const R=LAST_STOCK;h+=`<div class="card"><h3>Stock report — result</h3><div class="kpi-grid">${tile({l:'Units loaded',v:R.total})}${Object.entries(R.status).map(([k,v],i)=>tile({t:['t2','t3','t5','t4'][i%4],l:k,v})).join('')}${tile({t:'t2',l:'New units',v:R.added})}${tile({t:'t3',l:'Status / customer changed',v:R.changed})}${tile({t:'t5',l:'No longer in report',v:R.missing})}</div>
     ${R.check.length?`<h4 style="margin:16px 0 6px">Differences against the report's own summary sheet (${R.check.length})</h4><div class="tw" style="max-height:300px"><table><thead><tr><th>Project</th><th>Sub project</th><th class="n">Summary: total / sold / available</th><th class="n">Unit list: total / sold / available</th></tr></thead><tbody>${R.check.map(c=>`<tr><td>${esc(c.p)}</td><td>${esc(c.sub)}</td><td class="n">${c.e.t} / ${c.e.s} / ${c.e.a}</td><td class="n">${c.x.t} / ${c.x.s} / ${c.x.a}</td></tr>`).join('')}</tbody></table></div><p class="small mu">The Stock page always shows every unit from the unit list (sheet 1).</p>`:'<p class="small" style="color:var(--pos)">Unit list matches the summary sheet for every project.</p>'}</div>`}
