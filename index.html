@@ -434,6 +434,27 @@ select[multiple]{height:auto;padding:4px}
 .seg3 button.on{background:var(--accent);color:#fff;font-weight:600}
 .seg3 button:first-child.on{background:var(--surface-3);color:var(--ink)}
 .acc-tw{max-height:70vh}.acc-tw th.stick,.acc-tw td.stick{position:sticky;left:0;background:var(--solid);z-index:1;min-width:200px}
+
+/* ---------- IN4-style screens ---------- */
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px}
+.az{display:flex;flex-wrap:wrap;gap:2px 8px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}.az a{cursor:pointer;color:#2163A8;text-decoration:underline}.az a.on{color:var(--accent);font-weight:700;text-decoration:none}
+.dual{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center}
+.dual select{width:100%;height:300px;padding:4px;font-size:13px}.dual select option{padding:3px 6px}
+.dual-h{font-weight:600;font-size:13px;text-align:center;margin-bottom:6px;display:flex;gap:8px;align-items:center;justify-content:center}
+.dual-b{display:flex;flex-direction:column;gap:8px}
+.bs-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:820px;margin:14px auto 0}
+.bs-box{border:1px solid var(--line);border-radius:12px;overflow:hidden}.bs-box .dual-h{background:#EAF1FB;color:#1d2b44;padding:8px 12px;margin:0;justify-content:space-between}
+.bs-f{height:28px;padding:2px 8px;font-size:12px;max-width:150px}
+.bs-list{max-height:260px;overflow:auto;padding:6px 12px;font-size:13px}.bs-list label{display:flex;gap:8px;align-items:center;padding:3px 0}
+html[data-theme="dark"] .bs-box .dual-h{background:var(--surface-3);color:var(--ink)}
+@media (max-width:900px){.grid3{grid-template-columns:1fr}.dual{grid-template-columns:1fr}.dual-b{flex-direction:row;justify-content:center}.bs-grid{grid-template-columns:1fr}}
+/* ---------- Light mode: plain white ---------- */
+html:not([data-theme="dark"]){--bg:#FFFFFF;--surface:#FFFFFF;--surface-2:#FFFFFF;--surface-3:#F6F7F9;--solid:#FFFFFF;--solid-2:#F8F9FB;--line:#E5E7EB}
+html:not([data-theme="dark"]) body{background:#FFFFFF}
+html:not([data-theme="dark"]) .glass-bg{display:none}
+html:not([data-theme="dark"]) .watermark{display:none}
+html:not([data-theme="dark"]) .topbar,html:not([data-theme="dark"]) .sb,html:not([data-theme="dark"]) .card,html:not([data-theme="dark"]) .chart-card,html:not([data-theme="dark"]) .filter-bar,html:not([data-theme="dark"]) .table-card,html:not([data-theme="dark"]) .last-updated-badge,html:not([data-theme="dark"]) .ikpi,html:not([data-theme="dark"]) .stk-blk,html:not([data-theme="dark"]) .box{background:#FFFFFF;-webkit-backdrop-filter:none;backdrop-filter:none}
+html:not([data-theme="dark"]) input,html:not([data-theme="dark"]) select,html:not([data-theme="dark"]) textarea{background:#FFFFFF}
 </style>
 </head>
 <body>
@@ -491,11 +512,11 @@ const SUPER_ADMINS = ["saravanan@mpdevelopers.com"];
 // Cancellation reasons shown as "Cancelled". Other reasons (ReBooking Cancellation, Other, Due to Non Payment) are left out of the dashboard.
 const SHOW_CANCEL_REASONS = ['customer requested'];
 const DEMO = !firebaseConfig.apiKey || firebaseConfig.apiKey.indexOf('PASTE') === 0;
-const COLS = ['people','assignments','groups','bookings','targets','users','audit','units','staffing','config'];
+const COLS = ['people','assignments','groups','bookings','targets','users','audit','units','staffing','config','approles'];
 const ROLES = ['CSMO','VP','Senior GM','Team Head','GM','DGM','AGM','FLS'];
 const LEVEL = {'CSMO':1,'VP':2,'Senior GM':2,'Team Head':2,'GM':3,'DGM':4,'AGM':4,'FLS':5};
 let DB = {}; COLS.forEach(c => DB[c] = []);
-let ME = {email:'demo@local', role:'admin', personId:'', pages:null, scope:'all', projects:['*']};
+let ME = {email:'demo@local', role:'admin', personId:'', pages:null, scope:'all', allProj:true, named:[]};
 let fs = null, auth = null;
 let TAB = 'dash';
 const UI = {month: curMonth(), team:'', pf:'all', ps:'val', rp:'12', bkStatus:'', bkSearch:'', teamDate: todayISO(), tMonth: curMonth(), open:{}};
@@ -763,8 +784,8 @@ const NAV=[
   {id:'staff',label:'Staffing',icon:'link'},
   {id:'team',label:'Team Structure',icon:'network',badge:'unlinked'},
   {group:'Administration'},
-  {id:'users',label:'Users',icon:'usercog'},
-  {id:'access',label:'Page access',icon:'key'},
+  {id:'users',label:'Employee List',short:'Employees',icon:'usercog'},
+  {id:'access',label:'App Roles',icon:'key'},
   {id:'masters',label:'Masters',icon:'calendar'},
   {id:'upload',label:'Upload reports',short:'Upload',icon:'upload'},
   {id:'audit',label:'Audit log',icon:'shield'},
@@ -774,8 +795,8 @@ const NAV=[
 ];
 const TABS=NAV.filter(n=>n.id&&n.id[0]!=='_').map(n=>[n.id,n.label]);
 const PAGE_INFO={dash:['Management Dashboard','Sales vs target and stock position across all teams — live from IN4 ERP.'],me:['My Dashboard','Your target, your team, your projects and your bookings.'],perf:['Performance','Every salesperson, AGM and GM against their target.'],reports:['Reports','Bookings and achievement over the last months.'],
-  bookings:['Bookings','Every booking and the team it is credited to.'],stock:['Saleable Stock','Every unit from the IN4 Sales & Stock Summary Report, floor by floor.'],targets:['Targets','Monthly targets per salesperson and project.'],staff:['Staffing','Which people work on which project, with dates.'],team:['Team Structure','Who reports to whom, with full posting history.'],
-  users:['Users','Name, mail ID, mobile, team, manager, role and page access for every user.'],access:['Page Access','Each user’s own pages, data scope and projects.'],masters:['Masters & Configuration','Roles, projects and project access, unit statuses, teams, booking rules and floor naming.'],
+  bookings:['Bookings','Every booking and the team it is credited to.'],stock:['Saleable Stock','Every unit from the IN4 Sales & Stock Summary Report, floor by floor.'],targets:['Targets','Monthly targets per salesperson and project.'],staff:['Staffing','Which employees work on which project or sub project. Staffing also decides which projects they can see.'],team:['Team Structure','Who reports to whom, with full posting history.'],
+  users:['Employee List','Every employee with code, group, designation, company, mail, contact, app roles and sales reporting line.'],access:['Application Roles','Create roles, choose their pages, and map employees to them.'],masters:['Masters & Configuration','Roles, projects and project access, unit statuses, teams, booking rules and floor naming.'],
   upload:['Upload Reports','Load the two IN4 reports: bookings and stock.'],audit:['Audit Log','Every change, who made it and when.']};
 function canSee(t){return !!t&&t[0]&&t[0][0]!=='_'?access(t[0])!=='none':!!t}
 function navVisible(n){return n.id[0]==='_'||canSee([n.id,n.label])}
@@ -838,7 +859,7 @@ function go(t){closePops();TAB=t;render();const m=$('#main');if(m)m.scrollTop=0}
 let CHARTS=[],CHART_CFG=[];
 function render(){AGG={};_cfg=null;CFG();CHART_CFG=[];CHARTS.forEach(c=>{try{c.destroy()}catch(e){}});CHARTS=[];
   if(access(TAB)==='none'){const f=TABS.find(t=>access(t[0])!=='none');TAB=f?f[0]:'me'}EDITING=canEdit(TAB);renderShell();
-  const f={dash:rHome,me:rMe,perf:rPerf,reports:rReports,bookings:rBookings,stock:rStock,targets:rTargets,staff:rStaff,team:rTeam,users:rUsers,access:rAccess,masters:rMasters,upload:rUpload,audit:rAudit}[TAB]||rHome;
+  const f={dash:rHome,me:rMe,perf:rPerf,reports:rReports,bookings:rBookings,stock:rStock,targets:rTargets,staff:rStaffPage,team:rTeam,users:rUsers,access:rAccess,masters:rMasters,upload:rUpload,audit:rAudit}[TAB]||rHome;
   let body=f();if(!['dash','perf','reports','me'].includes(TAB))body=pageHead(TAB)+body;
   $('#app').innerHTML=body;if(!canEdit(TAB))document.querySelectorAll('#app .adm').forEach(e=>e.remove());afterRender()}
 function pageHead(t,extra){const [h,p]=PAGE_INFO[t]||['',''];
@@ -874,7 +895,7 @@ function doSearch(q){const box=$('#sres');q=norm(q);if(q.length<2){box.hidden=tr
   NAV.filter(n=>n.id&&n.id[0]!=='_'&&navVisible(n)&&norm(n.label).startsWith(q)).forEach(n=>out.push(`<a onclick="go('${n.id}')">${SVG(IC[n.icon])}${esc(n.label)}<span class="k">section</span></a>`));
   DB.people.filter(p=>norm(p.name+' '+(p.shortName||'')).includes(q)).slice(0,5).forEach(p=>{const a=asgAt(p.id,todayISO());out.push(`<a onclick="historyModal('${p.id}')">${SVG(IC.users)}${esc(p.name)}<span class="k">${a?esc(a.role):'person'}</span></a>`)});
   [...new Set(DB.bookings.map(b=>b.project))].filter(p=>norm(p).includes(q)).slice(0,3).forEach(p=>out.push(`<a onclick="UI.bkSearch=${jsAttr(p)};go('bookings')">${SVG(IC.building)}${esc(p)}<span class="k">project</span></a>`));
-  if(access('stock')!=='none')DB.units.filter(u=>!u.missing&&projOK(u.project)&&(norm(u.unit)===q||norm(u.project+' '+u.unit).includes(q)||norm(u.customer).includes(q))).slice(0,5).forEach(u=>out.push(`<a onclick="unitModal('${u.id}')">${SVG(IC.building)}${esc(u.project)} · ${esc(u.unit)}<span class="k">${esc(u.status)}</span></a>`));
+  if(access('stock')!=='none')DB.units.filter(u=>!u.missing&&projOK(u.project,u.sub)&&(norm(u.unit)===q||norm(u.project+' '+u.unit).includes(q)||norm(u.customer).includes(q))).slice(0,5).forEach(u=>out.push(`<a onclick="unitModal('${u.id}')">${SVG(IC.building)}${esc(u.project)} · ${esc(u.unit)}<span class="k">${esc(u.status)}</span></a>`));
   const sc=scopeSet(UI.month);DB.bookings.filter(b=>bkInScope(b,sc)&&norm(b.customerName+' '+b.unit+' '+b.customerCode).includes(q)).slice(0,5).forEach(b=>out.push(`<a onclick="UI.month='${b.month}';UI.bkSearch=${jsAttr(b.customerName)};go('bookings')">${SVG(IC.card)}${esc(b.customerName)} · ${esc(b.unit)}<span class="k">${fmtDate(b.bookingDate)}</span></a>`));
   box.innerHTML=out.join('')||'<div class="small mu" style="padding:8px">No section, person, project or customer matches.</div>';box.hidden=false}
 
@@ -1104,7 +1125,7 @@ function exportDash(){
    ========================================================= */
 function rBookings(){
   const M=UI.month,sc=scopeSet(M);
-  let list=DB.bookings.filter(b=>b.month===M&&bkInScope(b,sc)&&projOK(b.project));
+  let list=DB.bookings.filter(b=>b.month===M&&bkInScope(b,sc)&&projOK(b.project,b.subProject));
   list=UI.bkStatus==='hidden'?list.filter(b=>b.hiddenCancel):list.filter(b=>!b.hiddenCancel);
   if(UI.team)list=list.filter(b=>b.stamp&&b.stamp.team===UI.team);
   if(UI.bkStatus==='live')list=list.filter(b=>!b.cancelled&&!b.void);
@@ -1486,7 +1507,7 @@ function rAudit(){const L=DB.audit.slice().sort((a,b)=>b.at.localeCompare(a.at))
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').querySelector('thead tr');c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document.body,{childList:true,subtree:true});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 async function start(){
-  if(DEMO){await Store.init();ME.pages=ALL_EDIT;render();return}
+  if(DEMO){await Store.init();ME.pages=ALL_EDIT;ME.allProj=true;await seedAppRoles();render();return}
   firebase.initializeApp(firebaseConfig);auth=firebase.auth();fs=firebase.firestore();
   await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
   auth.onAuthStateChanged(async u=>{
@@ -1501,9 +1522,10 @@ async function start(){
       // first sign-in of the main admin: create their own users record so the database rules recognise them
       try{if(!urec||urec.role!=='admin'){await fs.collection('users').doc(email).set({role:'admin',profile:'admin',personId:(urec&&urec.personId)||''},{merge:true})}}catch(e){console.warn('admin bootstrap',e)}
       urec=Object.assign({},urec||{},{id:email,role:'admin'})}
-    if(!urec||(!urec.role&&!urec.pages&&!urec.profile)){$('#gate').innerHTML=`<div class="role-gate-inner"><p class="role-gate-eyebrow">Created by ERP Team Saravanan</p><h1>No access yet</h1><p class="role-gate-sub">${esc(email)} is not set up in MP Sales ERP. Please ask the ERP team to add you.</p><button class="btn btn-accent" onclick="auth.signOut()">Sign out</button></div>`;$('#gate').hidden=false;return}
+    if(!urec){$('#gate').innerHTML=`<div class="role-gate-inner"><p class="role-gate-eyebrow">Created by ERP Team Saravanan</p><h1>No access yet</h1><p class="role-gate-sub">${esc(email)} is not set up in MP Sales ERP. Please ask the ERP team to add you.</p><button class="btn btn-accent" onclick="auth.signOut()">Sign out</button></div>`;$('#gate').hidden=false;return}
     ME={email,role:urec.role==='admin'?'admin':'user',personId:urec.personId||'',pages:{},scope:'team',projects:['*']};$('#app').innerHTML='<div class="last-updated-badge"><span class="dot"></span>Loading data…</div>';
-    await Store.init();_cfg=null;ME=meFromUser(urec,email,urec.personId||'');
+    await Store.init();_cfg=null;ME=meFromUser(urec,email,urec.personId||'');await seedAppRoles();if(ME.role!=='admin')ME=meFromUser(urec,email,urec.personId||'');
+    if(ME.role!=='admin'&&!Object.keys(ME.pages||{}).length){$('#gate').innerHTML=`<div class="role-gate-inner"><p class="role-gate-eyebrow">Created by ERP Team Saravanan</p><h1>No access yet</h1><p class="role-gate-sub">${esc(email)} has no application role yet. Please ask the ERP team to map you to a role.</p><button class="btn btn-accent" onclick="auth.signOut()">Sign out</button></div>`;$('#gate').hidden=false;return}
     render();
   });
 }
@@ -1512,7 +1534,7 @@ async function login(){try{await auth.signInWithEmailAndPassword($('#lE').value.
 /* =========================================================
    MP SALES ERP — masters, page access, users, stock, staffing, dashboards
    ========================================================= */
-const PAGES=[['dash','Management dashboard'],['me','My dashboard'],['perf','Performance'],['reports','Reports'],['bookings','Bookings'],['stock','Stock'],['targets','Targets'],['staff','Staffing'],['team','Team Structure'],['users','Users'],['access','Page access'],['masters','Masters'],['upload','Upload reports'],['audit','Audit log']];
+const PAGES=[['dash','Management dashboard'],['me','My dashboard'],['perf','Performance'],['reports','Reports'],['bookings','Bookings'],['stock','Stock'],['targets','Targets'],['staff','Staffing'],['team','Team Structure'],['users','Employee List'],['access','App Roles'],['masters','Masters'],['upload','Upload reports'],['audit','Audit log']];
 const ALL_EDIT=Object.fromEntries(PAGES.map(p=>[p[0],'edit']));
 const DEF_CFG={
   profiles:{
@@ -1601,7 +1623,7 @@ async function doStockImport(){const f=$('#stFile').files[0];if(!f)return toast(
 
 function stockFilter(){return UI.st||(UI.st={project:'',sub:'',floor:'',type:'',status:'',unit:'',owner:'',vmin:'',vmax:'',smin:'',smax:'',group:'floor',mine:false})}
 function myProjects(pid,d){d=d||todayISO();return [...new Set(DB.staffing.filter(s=>s.personId===pid&&s.from<=d&&(!s.to||s.to>=d)).map(s=>s.project))]}
-function stockList(){const F=stockFilter();let L=DB.units.filter(u=>!u.missing&&projOK(u.project));
+function stockList(){const F=stockFilter();let L=DB.units.filter(u=>!u.missing&&projOK(u.project,u.sub));
   if(F.mine&&ME.personId){const mp=new Set(myProjects(ME.personId).map(norm));L=L.filter(u=>mp.has(norm(u.project))||mp.has(norm(u.sub)))}
   if(F.project)L=L.filter(u=>u.project===F.project);if(F.sub)L=L.filter(u=>u.sub===F.sub);if(F.floor)L=L.filter(u=>u.floorKey===F.floor);if(F.type)L=L.filter(u=>u.type===F.type);if(F.status)L=L.filter(u=>norm(u.status)===norm(F.status));
   if(F.unit)L=L.filter(u=>norm(u.unit).includes(norm(F.unit)));if(F.owner)L=L.filter(u=>norm(u.customer+' '+u.custCode).includes(norm(F.owner)));
@@ -1609,7 +1631,7 @@ function stockList(){const F=stockFilter();let L=DB.units.filter(u=>!u.missing&&
   return L}
 function stSet(k,v){const F=stockFilter();F[k]=v;if(k==='project'){F.sub='';F.floor=''}if(k==='sub')F.floor='';render()}
 function rStock(){
-  const F=stockFilter();const all=DB.units.filter(u=>!u.missing&&projOK(u.project));const L=stockList();const sts=CFG().statuses;
+  const F=stockFilter();const all=DB.units.filter(u=>!u.missing&&projOK(u.project,u.sub));const L=stockList();const sts=CFG().statuses;
   if(!all.length)return `<div class="card empty-state"><h2>No stock loaded yet</h2><p>Upload the IN4 "Sales &amp; Stock Summary Report" to see every unit here.</p>${canEdit('upload')?`<button class="btn btn-accent" onclick="go('upload')">${SVG(IC.upload)}Upload stock report</button>`:''}</div>`;
   const projs=[...new Set(all.map(u=>u.project))].sort(natCmp);const subs=[...new Set(all.filter(u=>!F.project||u.project===F.project).map(u=>u.sub))].sort(natCmp);
   const floors={};all.filter(u=>(!F.project||u.project===F.project)&&(!F.sub||u.sub===F.sub)).forEach(u=>floors[u.floorKey]={l:u.floorLabel,o:u.floorOrd});
@@ -1648,7 +1670,7 @@ function rStock(){
   return h;
 }
 function unitBooking(u){const P=norm(u.project),U=norm(u.unit),S=norm(u.sub);const L=DB.bookings.filter(b=>norm(b.project)===P&&norm(b.unit)===U&&(!b.subProject||!u.sub||norm(b.subProject)===S||norm(b.subProject)===P));return L.sort((a,b)=>b.bookingDate.localeCompare(a.bookingDate))}
-function unitModal(id){const u=DB.units.find(x=>x.id===id);if(!u||!projOK(u.project))return;const s=statusInfo(u.status);const bk=unitBooking(u);const live=bk.find(b=>!b.cancelled&&!b.void);
+function unitModal(id){const u=DB.units.find(x=>x.id===id);if(!u||!projOK(u.project,u.sub))return;const s=statusInfo(u.status);const bk=unitBooking(u);const live=bk.find(b=>!b.cancelled&&!b.void);
   const row=(l,v)=>`<div class="ud-r"><span>${l}</span><b>${v}</b></div>`;const sq=v=>v?`${(+v).toLocaleString('en-IN',{maximumFractionDigits:2})} <span class="mu">Sq. Ft.</span>`:'<span class="mu">0</span>';
   openModal(`<div class="modal-header"><div><h3>View Unit Details — ${esc(u.project)} · ${esc(u.unit)}</h3><div class="modal-sub"><span class="ust" style="background:${s.color}">${esc(u.status)}</span> ${esc(u.sub)} · ${esc(u.floorLabel)}</div></div><button type="button" class="modal-close" aria-label="Close" onclick="closeModal()">×</button></div>
    <div class="modal-body" style="margin-top:0;padding-top:16px"><div class="ud">
@@ -1674,16 +1696,16 @@ async function delUser(id){if(!confirm('Remove access for '+id+'?'))return;await
 /* =========================================================
    MASTERS & CONFIGURATION
    ========================================================= */
-function rMasters(){const T=UI.mt||'desig';const ed=canEdit('masters');const tabs=[['desig','Roles'],['projects','Projects'],['status','Unit status'],['teams','Teams'],['rules','Booking rules'],['floors','Floor naming'],['staffroles','Staffing roles']];
+function rMasters(){const T=UI.mt||'desig';const ed=canEdit('masters');const tabs=[['desig','Sales hierarchy'],['projects','Projects'],['status','Unit status'],['teams','Teams'],['rules','Booking rules'],['floors','Floor naming'],['staffroles','Staffing roles']];
   let h=`<div class="toggle-tabs" style="margin-bottom:16px;flex-wrap:wrap">${tabs.map(([k,l])=>`<button type="button" class="toggle-tab ${T===k?'active':''}" onclick="UI.mt='${k}';render()">${l}</button>`).join('')}</div>`;const c=CFG();
   if(T==='projects'){const P={};DB.units.filter(u=>!u.missing).forEach(u=>{const x=P[u.project]=P[u.project]||{subs:new Set(),u:0,a:0,s:0,b:0};x.subs.add(u.sub);x.u++;if(statusInfo(u.status).sellable)x.a++;if(norm(u.status)==='sold')x.s++});
     DB.bookings.forEach(b=>{const x=P[b.project]=P[b.project]||{subs:new Set(),u:0,a:0,s:0,b:0};x.b++});
-    h+=`<div class="card"><h3>Projects</h3><p class="small mu" style="margin-top:-6px">ERP projects from the stock and booking reports. "Target project" groups ERP projects the way the target sheet names them (e.g. Kundrathur = Green Bay + Petals…).</p><div class="tw"><table class="stack"><thead><tr><th>ERP project</th><th>Sub projects</th><th class="n">Units</th><th class="n">Sold</th><th class="n">Available</th><th class="n">Bookings</th><th>Target project</th><th>Staffed</th><th>Users with access</th></tr></thead><tbody>
+    h+=`<div class="card"><h3>Projects</h3><p class="small mu" style="margin-top:-6px">ERP projects from the stock and booking reports. "Target project" groups ERP projects the way the target sheet names them (e.g. Kundrathur = Green Bay + Petals…).</p><div class="tw"><table class="stack"><thead><tr><th>ERP project</th><th>Sub projects</th><th class="n">Units</th><th class="n">Sold</th><th class="n">Available</th><th class="n">Bookings</th><th>Target project</th><th>Staffed employees</th></tr></thead><tbody>
     ${Object.entries(P).sort((a,b)=>natCmp(a[0],b[0])).map(([p,x])=>`<tr><td><b>${esc(p)}</b></td><td class="small">${[...x.subs].filter(s=>s!==p).slice(0,4).map(esc).join(', ')}${x.subs.size>5?' …':''}</td><td class="n">${x.u}</td><td class="n">${x.s}</td><td class="n">${x.a}</td><td class="n">${x.b}</td>
-      <td>${ed?`<input list="grpDL2" value="${esc(groupOfProject(p)||'')}" placeholder="—" onchange="setGroup(${jsAttr(p)},this.value)" style="min-width:170px">`:esc(groupOfProject(p)||'—')}</td><td class="small">${DB.staffing.filter(s=>s.project===p&&(!s.to||s.to>=todayISO())).length||'<span class="warn">none</span>'}</td><td class="small">${DB.users.filter(u=>u.role!=='admin'&&!projectsOfU(u).includes('*')&&projectsOfU(u).some(x=>norm(x)===norm(p))).length} named + ${DB.users.filter(u=>u.role!=='admin'&&projectsOfU(u).includes('*')).length} all ${ed?`<button class="btn sm" onclick="projAccessModal(${jsAttr(p)})">Access</button>`:''}</td></tr>`).join('')}</tbody></table></div><datalist id="grpDL2">${DB.groups.map(g=>`<option>${esc(g.name)}</option>`).join('')}</datalist></div>`}
+      <td>${ed?`<input list="grpDL2" value="${esc(groupOfProject(p)||'')}" placeholder="—" onchange="setGroup(${jsAttr(p)},this.value)" style="min-width:170px">`:esc(groupOfProject(p)||'—')}</td><td class="small">${DB.staffing.filter(s=>s.project===p&&(!s.to||s.to>=todayISO())).length||'<span class="warn">none</span>'} ${ed?`<button class="btn sm" onclick="UI.stTab='bulk';UI.bs={roles:[],projects:[${jsAttr(p)}],entity:'project',q:'',go:true};go('staff')">Staff</button>`:''}</td></tr>`).join('')}</tbody></table></div><datalist id="grpDL2">${DB.groups.map(g=>`<option>${esc(g.name)}</option>`).join('')}</datalist></div>`}
   if(T==='status')h+=`<div class="card"><h3>Unit status &amp; colours</h3><p class="small mu" style="margin-top:-6px">Same legend as IN4 Saleable Stock. "Sellable" counts towards available stock.</p><table><thead><tr><th>Status (as in IN4)</th><th>Colour</th><th>Sellable</th><th class="n">Units now</th>${ed?'<th></th>':''}</tr></thead><tbody>
     ${c.statuses.map((s,i)=>`<tr><td>${ed?`<input value="${esc(s.name)}" onchange="mEdit('statuses',${i},'name',this.value)">`:esc(s.name)}</td><td>${ed?`<input type="color" value="${s.color}" onchange="mEdit('statuses',${i},'color',this.value)" style="width:60px;padding:2px;height:36px">`:''}<span class="ust" style="background:${s.color};margin-left:6px">${esc(s.name)}</span></td><td>${ed?`<input type="checkbox" ${s.sellable?'checked':''} onchange="mEdit('statuses',${i},'sellable',this.checked)">`:(s.sellable?'Yes':'No')}</td><td class="n">${DB.units.filter(u=>!u.missing&&norm(u.status)===norm(s.name)).length}</td>${ed?`<td><button class="btn sm" onclick="mDel('statuses',${i})">✕</button></td>`:''}</tr>`).join('')}</tbody></table>${ed?`<button class="btn sm" style="margin-top:10px" onclick="mAdd('statuses',{name:'New status',color:'#dddddd',sellable:false})">${SVG(IC.plus)}Add status</button>`:''}</div>`;
-  if(T==='desig')h+=`<div class="card"><h3>Roles</h3><p class="small mu" style="margin-top:-6px">Create the roles used in your organisation. The level decides how bookings roll up for targets: 5 = salesperson, 4 = AGM level, 3 = GM level, 2 = team head, 1 = top. Page access is set per user, not per role.</p><table><thead><tr><th>Role</th><th>Level</th><th>Description</th><th class="n">People now</th>${ed?'<th></th>':''}</tr></thead><tbody>
+  if(T==='desig')h+=`<div class="card"><h3>Sales hierarchy roles</h3><p class="small mu" style="margin-top:-6px">Roles used in the sales reporting line (FLS, AGM, GM…). The level decides how bookings roll up for targets: 5 = salesperson, 4 = AGM level, 3 = GM level, 2 = team head, 1 = top. Page access comes from App Roles, not from these.</p><table><thead><tr><th>Role</th><th>Level</th><th>Description</th><th class="n">People now</th>${ed?'<th></th>':''}</tr></thead><tbody>
     ${c.designations.map((d,i)=>{const n=DB.assignments.filter(a=>a.role===d.name&&!a.to).length;return `<tr><td>${ed?`<input value="${esc(d.name)}" onchange="renameRole(${i},this.value)">`:esc(d.name)}</td><td>${ed?`<select onchange="mEdit('designations',${i},'level',+this.value)">${[1,2,3,4,5].map(l=>`<option value="${l}" ${+d.level===l?'selected':''}>${l} · ${['Top','Team head','GM level','AGM level','Salesperson'][l-1]}</option>`).join('')}</select>`:d.level}</td>
       <td>${ed?`<input value="${esc(d.desc||'')}" placeholder="e.g. Front-line sales" onchange="mEdit('designations',${i},'desc',this.value)">`:esc(d.desc||'')}</td><td class="n">${n}</td>${ed?`<td>${n?'<span class="small mu" title="Move these people to another role first">in use</span>':`<button class="btn sm" onclick="mDel('designations',${i})">✕</button>`}</td>`:''}</tr>`}).join('')}</tbody></table>${ed?`<div class="row" style="margin-top:12px"><input id="nrN" placeholder="New role, e.g. Sales Manager" style="max-width:240px"><select id="nrL">${[1,2,3,4,5].map(l=>`<option value="${l}" ${l===5?'selected':''}>${l} · ${['Top','Team head','GM level','AGM level','Salesperson'][l-1]}</option>`).join('')}</select><button class="btn sm" onclick="addRole()">${SVG(IC.plus)}Add role</button></div>`:''}</div>`;
   if(T==='teams'){const ts=[...new Set(teamsList().concat(c.teams.map(t=>t.name)))];h+=`<div class="card"><h3>Teams</h3><table><thead><tr><th>Team</th><th>Team head</th><th class="n">Members now</th></tr></thead><tbody>
@@ -1724,10 +1746,10 @@ function rStaff(){const T=UI.sv||'project';const ed=canEdit('staff');const act=s
   if(T==='project'){const P=allProjects().filter(p=>!q||norm(p).includes(q)||act.some(s=>s.project===p&&norm(pname(s.personId)).includes(q)));
     h+=`<div class="table-card"><div class="tw" style="max-height:none;border:0"><table class="stack"><thead><tr><th>Project</th><th class="n">Available units</th><th>Team on the project</th>${ed?'<th></th>':''}</tr></thead><tbody>
     ${P.map(p=>{const L=act.filter(s=>s.project===p&&vis(s));const av=DB.units.filter(u=>u.project===p&&!u.missing&&statusInfo(u.status).sellable).length;
-      return `<tr><td><b>${esc(p)}</b><div class="small mu">${esc(groupOfProject(p)||'')}</div></td><td class="n">${av}</td><td><div class="chips">${L.map(s=>`<span class="chip" style="font-size:12px;padding:3px 9px">${esc(pname(s.personId))} · ${esc(s.role)}${ed?` <a href="#" title="End from today" onclick="endStaff('${s.id}');return false">✕</a>`:''}</span>`).join('')||'<span class="warn small">Nobody assigned</span>'}</div></td>${ed?`<td><button class="btn sm" onclick="staffForm(${jsAttr(p)})">${SVG(IC.plus)}Assign</button></td>`:''}</tr>`}).join('')}</tbody></table></div></div>`}
+      return `<tr><td><b>${esc(p)}</b><div class="small mu">${esc(groupOfProject(p)||'')}</div></td><td class="n">${av}</td><td><div class="chips">${L.map(s=>`<span class="chip" style="font-size:12px;padding:3px 9px">${esc(pname(s.personId))}${s.sub?' › '+esc(s.sub):''} · ${esc(s.role)}${ed?` <a href="#" title="End from today" onclick="endStaff('${s.id}');return false">✕</a>`:''}</span>`).join('')||'<span class="warn small">Nobody assigned</span>'}</div></td>${ed?`<td><button class="btn sm" onclick="staffForm(${jsAttr(p)})">${SVG(IC.plus)}Assign</button></td>`:''}</tr>`}).join('')}</tbody></table></div></div>`}
   else{const ppl=DB.people.filter(p=>p.active!==false&&asgAt(p.id,todayISO())&&(!sc||sc.has(p.id))&&(!q||norm(p.name).includes(q))).sort((a,b)=>(LEVEL[asgAt(a.id,todayISO()).role]||9)-(LEVEL[asgAt(b.id,todayISO()).role]||9)||a.name.localeCompare(b.name));
     h+=`<div class="table-card"><div class="tw" style="max-height:none;border:0"><table class="stack"><thead><tr><th>Person</th><th>Role</th><th>Team</th><th>Projects</th>${ed?'<th></th>':''}</tr></thead><tbody>
-    ${ppl.map(p=>{const a=asgAt(p.id,todayISO());const L=act.filter(s=>s.personId===p.id);return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(a.role)}</td><td>${esc(teamOf(p.id,todayISO()))}</td><td><div class="chips">${L.map(s=>`<span class="chip" style="font-size:12px;padding:3px 9px">${esc(s.project)} · ${esc(s.role)}</span>`).join('')||'<span class="mu small">—</span>'}</div></td>${ed?`<td><button class="btn sm" onclick="staffForm('',${jsAttr(p.id)})">${SVG(IC.plus)}Assign</button></td>`:''}</tr>`}).join('')}</tbody></table></div></div>`}
+    ${ppl.map(p=>{const a=asgAt(p.id,todayISO());const L=act.filter(s=>s.personId===p.id);return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(a.role)}</td><td>${esc(teamOf(p.id,todayISO()))}</td><td><div class="chips">${L.map(s=>`<span class="chip" style="font-size:12px;padding:3px 9px">${esc(s.project)}${s.sub?' › '+esc(s.sub):''} · ${esc(s.role)}</span>`).join('')||'<span class="mu small">—</span>'}</div></td>${ed?`<td><button class="btn sm" onclick="staffForm('',${jsAttr(p.id)})">${SVG(IC.plus)}Assign</button></td>`:''}</tr>`}).join('')}</tbody></table></div></div>`}
   const past=DB.staffing.filter(s=>s.to&&s.to<todayISO()&&vis(s)).sort((a,b)=>b.to.localeCompare(a.to)).slice(0,30);
   if(past.length)h+=`<div class="card"><h3>Recently ended assignments</h3><table><thead><tr><th>Project</th><th>Person</th><th>Role</th><th>From</th><th>To</th></tr></thead><tbody>${past.map(s=>`<tr><td>${esc(s.project)}</td><td>${esc(pname(s.personId))}</td><td>${esc(s.role)}</td><td>${fmtDate(s.from)}</td><td>${fmtDate(s.to)}</td></tr>`).join('')}</tbody></table></div>`;
   return h}
@@ -1799,7 +1821,7 @@ function rMe(){const M=UI.month;const sc=scopeSet(M);
   return h}
 
 /* ---------- Management dashboard: stock position ---------- */
-function mgmtStock(){const us=DB.units.filter(u=>!u.missing&&projOK(u.project));if(!us.length)return '';const C=chartEl();
+function mgmtStock(){const us=DB.units.filter(u=>!u.missing&&projOK(u.project,u.sub));if(!us.length)return '';const C=chartEl();
   const sold=us.filter(u=>norm(u.status)==='sold'),av=us.filter(u=>statusInfo(u.status).sellable),hold=us.filter(u=>!statusInfo(u.status).sellable&&norm(u.status)!=='sold');
   const ms=monthsBack(curMonth(),7).slice(0,6);const avgM=ms.reduce((s,m)=>s+agg(m).total.aU,0)/6;const runway=avgM?av.length/avgM:null;
   const byP={};us.forEach(u=>{const x=byP[u.project]=byP[u.project]||{a:0,h:0,s:0,v:0};if(statusInfo(u.status).sellable){x.a++;x.v+=u.listed/1e7}else if(norm(u.status)==='sold')x.s++;else x.h++});
@@ -1823,187 +1845,248 @@ function rUpload(){const meta=DB.config.find(x=>x.id==='stockMeta');const lb=DB.
   h+=`<div class="card"><h3>Re-link bookings to team history</h3><p class="small mu">After correcting team history for past dates, recalculate automatically credited bookings in a range. Manual changes are never touched.</p><div class="row">From <input type="month" id="rsF" value="${curMonth()}"> To <input type="month" id="rsT" value="${curMonth()}"><button class="btn" onclick="restampRange()">Re-link</button></div></div>`;
   return h}
 
-/* =========================================================
-   USER-WISE ACCESS: pages, data scope and projects are set per user.
-   Access templates are only a quick way to fill them in.
-   ========================================================= */
-const SCOPES=[['all','All data (every team)'],['team','Own team (self + everyone reporting under)'],['self','Only own bookings']];
-function tplOf(k){return CFG().profiles[k]}
-function legacyTpl(u){return tplOf(u.profile||(u.role==='management'?'management':defaultProfile(u.personId)))||{}}
-function pagesOf(u){if(!u)return {};if(u.role==='admin')return ALL_EDIT;if(u.pages)return u.pages;return legacyTpl(u).pages||{}}
-function scopeOfU(u){if(!u)return 'team';if(u.role==='admin')return 'all';if(u.scope)return u.scope;return legacyTpl(u).scope==='all'?'all':'team'}
-function projectsOfU(u){return u&&u.role!=='admin'&&u.projects&&u.projects.length?u.projects:['*']}
-function meFromUser(u,email,pid){if(u&&u.role==='admin')return {email,role:'admin',personId:pid||u.personId||'',pages:ALL_EDIT,scope:'all',projects:['*']};
-  const sc=scopeOfU(u);return {email,role:sc==='all'?'management':'user',personId:(u&&u.personId)||pid||'',pages:pagesOf(u),scope:sc,projects:projectsOfU(u)}}
-function access(page){if(ME.role==='admin')return 'edit';return (ME.pages||{})[page]||'none'}
-function profileOfPerson(pid){const u=userOf(pid);return u&&u.role==='admin'?'admin':'custom'}
-function projOK(p){const L=ME.projects;if(ME.role==='admin'||!L||L.includes('*'))return true;const k=norm(p);return L.some(x=>norm(x)===k)}
-function loadedProjects(){return [...new Set(DB.units.filter(u=>!u.missing).map(u=>u.project).concat(DB.bookings.map(b=>b.project)))].filter(Boolean).sort(natCmp)}
-function accessSummary(u){if(!u)return '<span class="badge mu">No login</span>';if(u.role==='admin')return '<span class="badge or">Full admin</span>';
-  const pg=pagesOf(u);const n=PAGES.filter(p=>pg[p[0]]&&pg[p[0]]!=='none').length,ne=PAGES.filter(p=>pg[p[0]]==='edit').length;const pr=projectsOfU(u);
-  return `<span class="badge">${n} page(s)${ne?` · ${ne} edit`:''}</span> <span class="badge gr">${esc((SCOPES.find(s=>s[0]===scopeOfU(u))||[])[1]||'').split(' (')[0]}</span> <span class="badge ${pr.includes('*')?'':'or'}">${pr.includes('*')?'All projects':pr.length+' project(s)'}</span>`}
-
-/* ---------- access editor (shared by Add user / Add login) ---------- */
-function accessEditor(u,hasEmail){u=u||{};const isA=u.role==='admin';const pg=u.id?pagesOf(u):{me:'view',bookings:'view',stock:'view'};const sc=u.id?scopeOfU(u):'team';const pr=u.id?projectsOfU(u):['*'];const all=pr.includes('*');
-  const others=DB.users.filter(x=>x.id!==u.id);
-  return `<div class="acc-box" ${hasEmail===false?'style="opacity:.5;pointer-events:none"':''}><h4 style="margin-top:4px">Access ${hasEmail===false?'<span class="small mu" style="font-weight:400">— add a Mail ID to give this user a login</span>':''}</h4>
-   <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="aAdm" ${isA?'checked':''} onchange="document.getElementById('aRest').style.display=this.checked?'none':''"> <b>Full admin</b> <span class="small mu">— every page with edit, all data, all projects</span></label>
-   <div id="aRest" style="${isA?'display:none':''}">
-    <div class="grid2"><label class="f">Data scope<select id="aSc">${SCOPES.map(([k,l])=>`<option value="${k}" ${sc===k?'selected':''}>${l}</option>`).join('')}</select></label>
-     <label class="f">Copy page access from<select onchange="copyAccess(this.value);this.value=''"><option value="">— choose a template or user —</option><optgroup label="Templates">${Object.entries(CFG().profiles).filter(([k])=>k!=='admin').map(([k,v])=>`<option value="t:${k}">${esc(v.label)}</option>`).join('')}</optgroup><optgroup label="Users">${others.map(x=>`<option value="u:${esc(x.id)}">${esc(x.personId?pname(x.personId):x.id)}</option>`).join('')}</optgroup></select></label></div>
-    <div class="pg-grid">${PAGES.map(([id,l])=>{const a=pg[id]||'none';return `<div class="pg-it"><span>${esc(l)}</span><div class="seg3" data-pg="${id}">${['none','view','edit'].map(v=>`<button type="button" class="${a===v?'on':''}" onclick="segSet(this,'${v}')">${v==='none'?'—':v==='view'?'View':'Edit'}</button>`).join('')}</div></div>`}).join('')}</div>
-    ${projEditor(u)}
-   </div></div>`}
-function projEditor(u){const pr=u.id?projectsOfU(u):['*'];const all=pr.includes('*');return `<h4>Project access <span class="small mu" style="font-weight:400">— limits Stock and Bookings to these projects</span></h4>
-    <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="aAllP" ${all?'checked':''} onchange="document.getElementById('aPL').style.display=this.checked?'none':''"> All projects (new projects included automatically)</label>
-    <div id="aPL" style="${all?'display:none':''}"><div class="row" style="margin-bottom:6px"><input placeholder="Filter projects…" oninput="document.querySelectorAll('#aPLL label').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(this.value.toLowerCase())?'':'none')" style="max-width:260px"><button type="button" class="btn sm" onclick="document.querySelectorAll('#aPLL input').forEach(i=>{if(i.closest('label').style.display!=='none')i.checked=true})">Tick shown</button><button type="button" class="btn sm" onclick="document.querySelectorAll('#aPLL input').forEach(i=>i.checked=false)">Clear</button>${u.personId&&myProjects(u.personId).length?`<button type="button" class="btn sm" onclick="tickStaffed('${u.personId}')">Tick staffed projects</button>`:''}</div>
-     <div class="cklist" id="aPLL">${loadedProjects().map(p=>`<label><input type="checkbox" value="${esc(p)}" ${!all&&pr.some(x=>norm(x)===norm(p))?'checked':''}> ${esc(p)}</label>`).join('')||'<span class="small mu">No projects loaded yet — upload the IN4 reports first.</span>'}</div></div>`}
-function segSet(b,v){b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));b.parentNode.dataset.v=v}
-function copyAccess(v){if(!v)return;let pg={},sc=null;if(v.startsWith('t:')){const t=tplOf(v.slice(2));pg=t.pages||{};sc=t.scope==='all'?'all':'team'}else{const u=DB.users.find(x=>x.id===v.slice(2));pg=pagesOf(u);sc=scopeOfU(u)}
-  document.querySelectorAll('.seg3').forEach(s=>{const a=pg[s.dataset.pg]||'none';s.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',['none','view','edit'][i]===a))});if(sc&&$('#aSc'))$('#aSc').value=sc;toast('Page access copied — adjust and save')}
-function tickStaffed(pid){const mp=new Set(myProjects(pid).map(norm));document.querySelectorAll('#aPLL input').forEach(i=>{if(mp.has(norm(i.value)))i.checked=true})}
-function readAccess(){if($('#aAdm').checked)return {role:'admin',pages:null,scope:'all',projects:['*'],profile:'admin'};
-  const pages={};document.querySelectorAll('.seg3').forEach(s=>{const on=[...s.querySelectorAll('button')].findIndex(b=>b.classList.contains('on'));const v=['none','view','edit'][on<0?0:on];if(v!=='none')pages[s.dataset.pg]=v});
-  const scope=$('#aSc').value;const projects=$('#aAllP').checked?['*']:[...document.querySelectorAll('#aPLL input:checked')].map(i=>i.value);
-  return {role:scope==='all'?'management':'user',pages,scope,projects,profile:''}}
-
-/* ---------- Users ---------- */
-function rUsers(){const d=todayISO();const q=norm(UI.uq||'');
-  const L=DB.people.slice().sort((a,b)=>a.name.localeCompare(b.name)).filter(p=>!q||norm([p.name,p.shortName,p.email,p.mobile].join(' ')).includes(q));
-  return `<div class="filter-bar"><div class="filter-field"><label>Search users</label><input value="${esc(UI.uq||'')}" placeholder="Name, email or mobile" onchange="UI.uq=this.value;render()"></div>
-   <button class="btn btn-accent adm" onclick="userForm()">${SVG(IC.plus)}Add user</button><button class="btn adm" onclick="$('#usFile').click()">${SVG(IC.upload)}Upload users Excel</button><input type="file" id="usFile" accept=".xlsx,.xls" style="display:none" onchange="importUsers(this.files[0])"><button class="btn" onclick="usersTemplate()">${SVG(IC.download)}Template / export</button></div>
-  <div class="table-card"><div class="tw" style="max-height:none;border:0"><table class="stack"><thead><tr><th>Name</th><th>Mail ID</th><th>Mobile</th><th>Role</th><th>Team</th><th>Manager</th><th>Access</th><th></th></tr></thead><tbody>
-  ${L.map(p=>{const a=asgAt(p.id,d);const u=userOf(p.id);return `<tr><td><b>${esc(p.name)}</b>${p.active===false?' <span class="badge mu">inactive</span>':''}${p.shortName?`<div class="small mu">${esc(p.shortName)}</div>`:''}</td><td>${esc(p.email||'')}</td><td>${esc(p.mobile||'')}</td><td>${a?esc(a.role):'<span class="mu">—</span>'}</td><td>${a?esc(teamOf(p.id,d)):''}</td><td>${a?esc(pname(a.reportsTo)):''}</td>
-    <td>${accessSummary(u)}</td><td class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm adm" onclick="userForm('${p.id}')">Edit</button><button class="btn sm" onclick="historyModal('${p.id}')">History</button></td></tr>`}).join('')||'<tr><td colspan="8" class="mu">No users yet. Add one or upload the users Excel.</td></tr>'}</tbody></table></div></div>
-  <div class="card"><h3>Logins without a person record</h3><p class="small mu" style="margin-top:-6px">For people who only need to see data (CRM, Finance, Management) and are not in the sales team.</p>${DB.users.filter(u=>!u.personId).map(u=>`<div class="row" style="margin:6px 0"><b>${esc(u.id)}</b>${accessSummary(u)}<button class="btn sm adm" onclick="loginForm(${jsAttr(u.id)})">Edit</button></div>`).join('')||'<p class="small mu">None.</p>'}<button class="btn sm adm" onclick="loginForm()">${SVG(IC.plus)}Add a login</button></div>`}
-function userForm(id){const p=id?personById(id):{name:'',shortName:'',email:'',mobile:'',aliases:[],active:true};const a=id?asgAt(id,todayISO()):null;const u=id?userOf(id):null;
-  openModal(`<div class="modal-header"><div><h3>${id?'Edit user — '+esc(p.name):'Add user'}</h3><div class="modal-sub">Details, reporting line and this user's own page and project access</div></div><button type="button" class="modal-close" onclick="closeModal()">×</button></div><div class="modal-body" style="margin-top:0;padding-top:14px"><div class="grid2">
-   <label class="f">Name (exactly as in ERP "Booked By") *<input id="fN" value="${esc(p.name)}"></label><label class="f">Short name<input id="fS" value="${esc(p.shortName||'')}"></label>
-   <label class="f">Mail ID (login)<input id="fE" type="email" value="${esc(p.email||'')}" placeholder="name@mpdevelopers.com"></label><label class="f">Mobile no.<input id="fM" inputmode="tel" value="${esc(p.mobile||'')}" placeholder="10-digit mobile"></label>
-   <label class="f">Role *<select id="fR">${CFG().designations.slice().sort((x,y)=>x.level-y.level).map(x=>`<option ${a&&a.role===x.name?'selected':(!a&&x.name==='FLS'?'selected':'')}>${esc(x.name)}</option>`).join('')}</select></label>
-   <label class="f">Team<input id="fT" list="tmDL" value="${esc(a?a.team:'')}"><datalist id="tmDL">${[...new Set(teamsList().concat(CFG().teams.map(t=>t.name)))].map(t=>`<option>${esc(t)}</option>`).join('')}</datalist></label>
-   <label class="f">Manager (reports to)<select id="fP">${personOptions(a?a.reportsTo:'','— none (top level) —')}</select></label>
-   <label class="f">Effective from (for team / manager / role)<input type="date" id="fF" value="${a&&a.from>todayISO()?a.from:todayISO().slice(0,8)+'01'}"></label>
-   <label class="f">Other ERP spellings (comma separated)<input id="fL" value="${esc((p.aliases||[]).join(', '))}"></label>
-   ${DEMO?'':`<label class="f">Login password (new login only, min 6; blank = no new login)<input id="fW" type="text" autocomplete="new-password"></label>`}</div>
-   <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="fX" ${p.active!==false?'checked':''}> Active</label>
-   ${accessEditor(u||{personId:id||''})}
-   <p class="small mu">Changing role, team or manager keeps the old posting in history and starts a new one from the effective date.</p></div>
-   <div class="modal-footer"><span></span><div class="row"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveUserForm('${id||''}')">Save</button></div></div>`,'big')}
-async function saveUserForm(id){
-  const name=$('#fN').value.trim();if(!name)return toast('Name is required','err');const email=$('#fE').value.trim().toLowerCase(),mob=$('#fM').value.replace(/[^\d+]/g,'');
-  if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return toast('Enter a valid mail ID','err');if(mob&&!/^(\+?91)?\d{10}$/.test(mob))return toast('Mobile should be 10 digits','err');
-  if(DB.people.some(x=>x.id!==id&&norm(x.name)===norm(name)))return toast('A user with this name already exists','err');
-  if(email&&DB.people.some(x=>x.id!==id&&(x.email||'').toLowerCase()===email))return toast('This mail ID is already used','err');
-  const acc=readAccess();if(acc.role!=='admin'&&!acc.projects.length)return toast('Tick at least one project, or "All projects"','err');
-  const old=id?personById(id):null;const p=Object.assign({},old||{id:uid(),createdAt:nowISO()},{name,shortName:$('#fS').value.trim(),email,mobile:mob,aliases:$('#fL').value.split(',').map(s=>s.trim()).filter(Boolean),active:$('#fX').checked});
-  const role=$('#fR').value,team=$('#fT').value.trim(),rep=$('#fP').value,from=$('#fF').value||todayISO();
-  if(rep===p.id)return toast('A user cannot report to themselves','err');
-  let x=rep,g=0;while(x&&g++<15){if(x===p.id)return toast('That manager would create a reporting loop','err');const ax=asgAt(x,from);x=ax?ax.reportsTo:''}
-  const pw=$('#fW')?$('#fW').value:'';if(pw&&pw.length<6)return toast('Password must be at least 6 characters','err');
-  await Store.put('people',p);const cur=asgAt(p.id,from);
-  if(!cur||cur.role!==role||cur.reportsTo!==rep||(cur.team||'')!==team){await moveAssignment(p.id,role,rep,team,from,'Users screen');await audit('Team change',`${p.name}: ${role} under ${pname(rep)||'—'}, ${team||'no team'}, from ${from}`)}
-  const oldU=userOf(p.id);if(oldU&&oldU.id!==email)await Store.del('users',oldU.id);
-  if(email){await Store.put('users',Object.assign({},oldU||{},acc,{id:email,personId:p.id}));
-    if(pw){try{await createLogin(email,pw)}catch(e){if(e.code!=='auth/email-already-in-use')toast('Saved, but the login could not be created: '+e.message,'err')}}}
-  await audit(id?'User edited':'User added',`${p.name}${email?' · '+email:''} · ${acc.role==='admin'?'Full admin':Object.keys(acc.pages).length+' pages, '+acc.scope+', '+(acc.projects.includes('*')?'all projects':acc.projects.length+' projects')}`);
-  const n=await relinkFor();closeModal();toast('Saved'+(n?` · ${n} booking(s) linked`:''));render()}
-function loginForm(email){const u=email?DB.users.find(x=>x.id===email):{id:'',pages:{dash:'view',stock:'view',bookings:'view'},scope:'all',projects:['*']};
-  openModal(`<div class="modal-header"><div><h3>${email?'Edit login':'Add login'}</h3><div class="modal-sub">A login that is not part of the sales team structure</div></div><button type="button" class="modal-close" onclick="closeModal()">×</button></div><div class="modal-body" style="margin-top:0;padding-top:14px">
-   <div class="grid2"><label class="f">Mail ID<input id="lgE" value="${esc(u.id)}" ${email?'disabled':''}></label>${DEMO||email?'':`<label class="f">Password (min 6)<input id="lgW" type="text"></label>`}</div>${accessEditor(Object.assign({id:email||'_new'},u))}</div>
-   <div class="modal-footer">${email?`<button class="btn rd" onclick="delUser(${jsAttr(email)})">Remove access</button>`:'<span></span>'}<div class="row"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveLogin(${jsAttr(email||'')})">Save</button></div></div>`,'big')}
-async function saveLogin(email){const e=(email||$('#lgE').value).trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return toast('Enter a valid mail ID','err');const acc=readAccess();
-  if(acc.role!=='admin'&&!acc.projects.length)return toast('Tick at least one project, or "All projects"','err');
-  await Store.put('users',Object.assign({},DB.users.find(x=>x.id===e)||{},acc,{id:e,personId:''}));const pw=$('#lgW')?$('#lgW').value:'';if(pw)try{await createLogin(e,pw)}catch(x){if(x.code!=='auth/email-already-in-use')toast(x.message,'err')}
-  await audit('Login saved',e);closeModal();toast('Saved');render()}
-function usersTemplate(){const rows=[['Name','Short Name','Mail ID','Mobile','Role','Team','Manager','Effective From (YYYY-MM-DD)','Access template','Data scope (all/team/self)','Projects (All, or names separated by ;)','Other ERP spellings']];const d=todayISO();
-  DB.people.forEach(p=>{const a=asgAt(p.id,d);const u=userOf(p.id);const pr=projectsOfU(u);rows.push([p.name,p.shortName||'',p.email||'',p.mobile||'',a?a.role:'',a?a.team:'',a?pname(a.reportsTo):'',a?a.from:'',u&&u.role==='admin'?'admin':'',u?scopeOfU(u):'',u?(pr.includes('*')?'All':pr.join('; ')):'',(p.aliases||[]).join(', ')])});
-  if(rows.length===1)rows.push(['Venkatesan A','Venkat','venkat@mpdevelopers.com','9876543210','FLS','Team A','Ravi Shankar T S','2026-12-01','fls','self','MP Green Bay; MP Petals','']);
-  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:28},{wch:12},{wch:30},{wch:13},{wch:10},{wch:10},{wch:24},{wch:14},{wch:14},{wch:14},{wch:40},{wch:20}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Users');
-  const pr=[['Access template code','Meaning','Pages it gives']];Object.entries(CFG().profiles).forEach(([k,v])=>pr.push([k,v.label,Object.entries(v.pages||{}).map(([a,b])=>a+':'+b).join(', ')]));XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(pr),'Access templates');
-  const pj=[['Loaded projects']];loadedProjects().forEach(p=>pj.push([p]));XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(pj),'Projects');XLSX.writeFile(wb,'MP_ERP_Users.xlsx')}
-async function importUsers(file){if(!file)return;try{
-  const wb=await readWorkbook(file);const rows=readRows(wb.Sheets[wb.SheetNames[0]]);const hi=rows.findIndex(r=>r.some(c=>norm(c)==='name'||norm(c)==='erp name'));if(hi<0)throw new Error('Header "Name" not found');
-  const H=rows[hi].map(norm);const ci=(...ns)=>{for(const n of ns){const i=H.findIndex(h=>h===n||h.startsWith(n));if(i>=0)return i}return -1};
-  const C={n:ci('name','erp name'),s:ci('short name'),e:ci('mail id','email','mail'),m:ci('mobile','mob'),r:ci('role','designation'),t:ci('team'),g:ci('manager','reports to'),a:ci('access template','access profile','access'),sc:ci('data scope','scope'),pj:ci('projects'),f:ci('effective from'),o:ci('other erp')};
-  const data=rows.slice(hi+1).filter(r=>String(r[C.n]||'').trim());const warn=[];let np=0,nc=0;const LP=loadedProjects();
-  for(const r of data){const name=String(r[C.n]).trim();let p=personByName(name);const fresh=!p;p=Object.assign({},p||{id:uid(),createdAt:nowISO(),aliases:[],active:true},{name});
-    if(C.s>=0&&r[C.s])p.shortName=String(r[C.s]).trim();if(C.e>=0&&r[C.e])p.email=String(r[C.e]).trim().toLowerCase();if(C.m>=0&&r[C.m])p.mobile=String(r[C.m]).replace(/[^\d+]/g,'');
-    if(C.o>=0&&r[C.o])p.aliases=[...new Set((p.aliases||[]).concat(String(r[C.o]).split(',').map(x=>x.trim()).filter(Boolean)))];
-    await Store.put('people',p);if(fresh)np++}
-  const ord=data.slice().sort((a,b)=>(LEVEL[String(a[C.r]).trim()]||9)-(LEVEL[String(b[C.r]).trim()]||9));
-  for(const r of ord){const p=personByName(String(r[C.n]).trim());const role=ROLES.find(x=>norm(x)===norm(r[C.r]));
-    if(role){const from=parseDate(C.f>=0?r[C.f]:'')||todayISO();const mt=C.g>=0?String(r[C.g]||'').trim():'';let rep='';
-      if(mt&&norm(mt)!=='na'){const m=personByAny(mt,{roles:ROLES.filter(x=>LEVEL[x]<LEVEL[role]),date:from});if(m.p)rep=m.p.id;else warn.push(`${p.name}: manager "${mt}" not found — add that user first`)}
-      const team=C.t>=0?String(r[C.t]||'').trim():'';const cur=asgAt(p.id,from);
-      if(!cur||cur.role!==role||cur.reportsTo!==rep||(cur.team||'')!==team){await moveAssignment(p.id,role,rep,team,from,'Users Excel upload');nc++}}
-    else if(String(r[C.r]||'').trim())warn.push(`${p.name}: unknown role "${r[C.r]}" — add it in Masters › Roles`);
-    if(!p.email)continue;const old=DB.users.find(x=>x.id===p.email)||{};const acc={};
-    const tk=C.a>=0?norm(r[C.a]):'';if(tk==='admin'){Object.assign(acc,{role:'admin',profile:'admin',scope:'all',projects:['*']})}
-    else{const t=tk&&tplOf(tk);if(t){acc.pages=Object.assign({},t.pages);acc.scope=t.scope==='all'?'all':'team'}else if(!old.pages&&!old.role){acc.pages={me:'view',bookings:'view',stock:'view'};acc.scope='team'}
-      if(tk&&!t)warn.push(`${p.name}: access template "${r[C.a]}" not found`);
-      const sc=C.sc>=0?norm(r[C.sc]):'';if(['all','team','self'].includes(sc))acc.scope=sc;
-      const pj=C.pj>=0?String(r[C.pj]||'').trim():'';if(pj){if(norm(pj)==='all')acc.projects=['*'];else{const L=pj.split(/[;\n]/).map(x=>x.trim()).filter(Boolean);const ok=[];L.forEach(x=>{const m=LP.find(y=>norm(y)===norm(x));if(m)ok.push(m);else warn.push(`${p.name}: project "${x}" not loaded`)});acc.projects=ok.length?ok:['*']}}
-      else if(!old.projects)acc.projects=['*'];
-      const sco=acc.scope||scopeOfU(old);acc.role=sco==='all'?'management':'user';acc.profile=''}
-    await Store.put('users',Object.assign({},old,acc,{id:p.email,personId:p.id}))}
-  await audit('Users Excel uploaded',`${file.name}: ${data.length} rows, ${np} new, ${nc} posting changes`);const L=await relinkFor();toast(`${np} new user(s), ${nc} team change(s), ${L} booking(s) linked`);
-  if(warn.length)openModal(`<h3>Uploaded with notes</h3><ul>${warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul><button class="btn" onclick="closeModal()">OK</button>`);render()}catch(e){console.error(e);toast('Users upload failed: '+e.message,'err')}}
-
-/* ---------- Page access: user × page matrix ---------- */
-function rAccess(){const ed=canEdit('access');const q=norm(UI.aq||'');
-  const U=DB.users.slice().filter(u=>!q||norm(u.id+' '+(u.personId?pname(u.personId):'')).includes(q)).sort((a,b)=>(a.personId?pname(a.personId):a.id).localeCompare(b.personId?pname(b.personId):b.id));
-  const cell=(u,id)=>{const a=pagesOf(u)[id]||'none';if(u.role==='admin')return `<span class="badge or">edit</span>`;return ed?`<select class="acc acc-${a}" onchange="setUPage(${jsAttr(u.id)},'${id}',this.value)"><option value="none" ${a==='none'?'selected':''}>—</option><option value="view" ${a==='view'?'selected':''}>View</option><option value="edit" ${a==='edit'?'selected':''}>Edit</option></select>`:`<span class="badge ${a==='edit'?'or':a==='view'?'gr':'mu'}">${a==='none'?'—':a}</span>`};
-  let h=`<div class="filter-bar"><div class="filter-field"><label>Search users</label><input value="${esc(UI.aq||'')}" placeholder="Name or mail ID" onchange="UI.aq=this.value;render()"></div>
-   ${ed?`<div class="filter-field"><label>Apply a template to ticked users</label><select id="bulkT"><option value="">— template —</option>${Object.entries(CFG().profiles).filter(([k])=>k!=='admin').map(([k,v])=>`<option value="${k}">${esc(v.label)}</option>`).join('')}</select></div><button class="btn" onclick="bulkTpl()">Apply</button>`:''}</div>
-  <p class="small mu" style="margin:-6px 0 12px">Each user has their own access. Change a cell and it saves at once. Users added on the Users screen with a Mail ID appear here.</p>
-  <div class="table-card"><div class="tw acc-tw" style="border:0"><table><thead><tr>${ed?'<th><input type="checkbox" onchange="document.querySelectorAll(\'.accU\').forEach(i=>i.checked=this.checked)"></th>':''}<th class="stick">User</th><th>Admin</th><th>Data scope</th><th>Projects</th>${PAGES.map(([,l])=>`<th style="text-align:center;min-width:86px">${esc(l)}</th>`).join('')}</tr></thead><tbody>
-  ${U.map(u=>`<tr>${ed?`<td><input type="checkbox" class="accU" value="${esc(u.id)}" ${u.role==='admin'?'disabled':''}></td>`:''}<td class="stick"><b>${esc(u.personId?pname(u.personId):u.id)}</b><div class="small mu">${esc(u.id)}</div></td>
-    <td style="text-align:center">${ed?`<input type="checkbox" ${u.role==='admin'?'checked':''} onchange="setUAdmin(${jsAttr(u.id)},this.checked)">`:(u.role==='admin'?'Yes':'')}</td>
-    <td>${u.role==='admin'?'All data':ed?`<select onchange="setUScope(${jsAttr(u.id)},this.value)">${SCOPES.map(([k,l])=>`<option value="${k}" ${scopeOfU(u)===k?'selected':''}>${l.split(' (')[0]}</option>`).join('')}</select>`:esc((SCOPES.find(s=>s[0]===scopeOfU(u))||[])[1]||'')}</td>
-    <td>${u.role==='admin'?'All':`${projectsOfU(u).includes('*')?'All':projectsOfU(u).length}${ed?` <button class="btn sm" onclick="userProjModal(${jsAttr(u.id)})">Edit</button>`:''}`}</td>
-    ${PAGES.map(([id])=>`<td style="text-align:center">${cell(u,id)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${PAGES.length+5}" class="mu">No logins yet. Add users with a Mail ID on the Users screen.</td></tr>`}</tbody></table></div></div>`;
-  h+=`<div class="card"><h3>Access templates <span class="small mu" style="font-weight:400">— only used to fill in a user's access quickly; changing a template does not change existing users</span></h3>${tplGrid(ed)}</div>`;return h}
-function tplGrid(ed){const pr=CFG().profiles;
-  return `<div class="tw"><table><thead><tr><th>Page</th>${Object.entries(pr).filter(([k])=>k!=='admin').map(([k,v])=>`<th style="text-align:center">${esc(v.label)}<div class="small mu" style="font-weight:400">${k}</div></th>`).join('')}</tr></thead><tbody>
-   <tr><td><b>Scope</b></td>${Object.entries(pr).filter(([k])=>k!=='admin').map(([k,v])=>`<td style="text-align:center">${!ed?(v.scope==='all'?'All data':'Own team'):`<select onchange="setAcc('${k}','_scope',this.value)"><option value="all" ${v.scope==='all'?'selected':''}>All data</option><option value="team" ${v.scope!=='all'?'selected':''}>Own team</option></select>`}</td>`).join('')}</tr>
-   ${PAGES.map(([id,l])=>`<tr><td>${esc(l)}</td>${Object.entries(pr).filter(([k])=>k!=='admin').map(([k,v])=>{const a=(v.pages||{})[id]||'none';return `<td style="text-align:center">${!ed?`<span class="badge ${a==='edit'?'or':a==='view'?'gr':'mu'}">${a==='none'?'—':a}</span>`:`<select class="acc acc-${a}" onchange="setAcc('${k}','${id}',this.value)"><option value="none" ${a==='none'?'selected':''}>—</option><option value="view" ${a==='view'?'selected':''}>View</option><option value="edit" ${a==='edit'?'selected':''}>Edit</option></select>`}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
-   ${ed?`<div class="row" style="margin-top:14px"><input id="npK" placeholder="New template code, e.g. finance" style="max-width:240px"><input id="npL" placeholder="Label, e.g. Finance" style="max-width:240px"><button class="btn" onclick="addProfile()">${SVG(IC.plus)}Add template</button></div>`:''}`}
-async function setAcc(k,page,v){const pr=JSON.parse(JSON.stringify(CFG().profiles));delete pr.admin;if(page==='_scope')pr[k].scope=v;else{pr[k].pages=pr[k].pages||{};pr[k].pages[page]=v}await saveCfg({profiles:pr},`Template ${k}: ${page==='_scope'?'scope':page} = ${v}`);toast('Saved');render()}
-async function addProfile(){const k=norm($('#npK').value).replace(/ /g,'_'),l=$('#npL').value.trim();if(!k||!l)return toast('Enter a code and a label','err');if(CFG().profiles[k])return toast('That template exists','err');
-  const pr=JSON.parse(JSON.stringify(CFG().profiles));delete pr.admin;pr[k]={label:l,scope:'team',pages:{me:'view'}};await saveCfg({profiles:pr},'Template added: '+l);render()}
-function uCopy(id){const u=DB.users.find(x=>x.id===id);return Object.assign({},u,{pages:Object.assign({},pagesOf(u)),scope:scopeOfU(u),projects:projectsOfU(u).slice(),profile:''})}
-async function saveU(u,what){if(u.role!=='admin')u.role=u.scope==='all'?'management':'user';await Store.put('users',u);await audit('Access changed',`${u.personId?pname(u.personId):u.id}: ${what}`)}
-async function setUPage(id,page,v){const u=uCopy(id);if(v==='none')delete u.pages[page];else u.pages[page]=v;await saveU(u,`${page} = ${v}`);toast('Saved');render()}
-async function setUScope(id,v){const u=uCopy(id);u.scope=v;await saveU(u,'scope = '+v);toast('Saved');render()}
-async function setUAdmin(id,on){if(!on&&id===ME.email&&!confirm('Remove your own admin access?'))return render();const u=uCopy(id);if(on){u.role='admin';u.profile='admin'}else{u.role='user';u.profile='';if(!Object.keys(u.pages).length||u.pages===ALL_EDIT)u.pages={me:'view',bookings:'view',stock:'view'};u.scope='all'}
-  await saveU(u,on?'made full admin':'admin removed');toast('Saved');render()}
-async function bulkTpl(){const k=$('#bulkT').value;const ids=[...document.querySelectorAll('.accU:checked')].map(i=>i.value);if(!k||!ids.length)return toast('Choose a template and tick users','err');const t=tplOf(k);
-  if(!confirm(`Replace page access of ${ids.length} user(s) with the "${t.label}" template? Project access is not changed.`))return;
-  for(const id of ids){const u=uCopy(id);u.pages=Object.assign({},t.pages);u.scope=t.scope==='all'?'all':'team';await saveU(u,'template '+k)}toast(`${ids.length} user(s) updated`);render()}
-function userProjModal(id){const u=DB.users.find(x=>x.id===id);openModal(`<div class="modal-header"><div><h3>Project access — ${esc(u.personId?pname(u.personId):u.id)}</h3></div><button type="button" class="modal-close" onclick="closeModal()">×</button></div><div class="modal-body" style="margin-top:0">${projEditor(u)}</div>
-  <div class="modal-footer"><span></span><div class="row"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveUserProj(${jsAttr(id)})">Save</button></div></div>`,'big')}
-async function saveUserProj(id){const pr=$('#aAllP').checked?['*']:[...document.querySelectorAll('#aPLL input:checked')].map(i=>i.value);if(!pr.length)return toast('Tick at least one project, or "All projects"','err');
-  const u=uCopy(id);u.projects=pr;await saveU(u,'projects = '+(pr.includes('*')?'all':pr.join(', ')));closeModal();toast('Saved');render()}
-/* project → users (from Masters › Projects) */
-function projAccessModal(p){const U=DB.users.filter(u=>u.role!=='admin').sort((a,b)=>(a.personId?pname(a.personId):a.id).localeCompare(b.personId?pname(b.personId):b.id));
-  openModal(`<h3>Who can see ${esc(p)}</h3><p class="small mu">Users set to "All projects" and full admins always see it.</p><input placeholder="filter…" oninput="document.querySelectorAll('#paL label').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(this.value.toLowerCase())?'':'none')" style="margin-bottom:8px">
-   <div class="cklist" id="paL">${U.map(u=>{const pr=projectsOfU(u);const all=pr.includes('*');return `<label><input type="checkbox" value="${esc(u.id)}" ${all||pr.some(x=>norm(x)===norm(p))?'checked':''} ${all?'disabled':''}> ${esc(u.personId?pname(u.personId):u.id)} ${all?'<span class="small mu">· all projects</span>':''}</label>`}).join('')||'<span class="mu small">No logins yet.</span>'}</div>
-   <div class="row" style="margin-top:12px"><button class="btn btn-accent" onclick="saveProjAccess(${jsAttr(p)})">Save</button><button class="btn" onclick="closeModal()">Cancel</button></div>`)}
-async function saveProjAccess(p){const on=new Set([...document.querySelectorAll('#paL input:not(:disabled):checked')].map(i=>i.value));let n=0;
-  for(const u0 of DB.users.filter(u=>u.role!=='admin'&&!projectsOfU(u).includes('*'))){const has=projectsOfU(u0).some(x=>norm(x)===norm(p));if(has===on.has(u0.id))continue;
-    const u=uCopy(u0.id);u.projects=on.has(u0.id)?u.projects.concat([p]):u.projects.filter(x=>norm(x)!==norm(p));if(!u.projects.length)u.projects=[];await saveU(u,(on.has(u0.id)?'+ ':'− ')+p);n++}
-  closeModal();toast(`${n} user(s) updated`);render()}
-function viewAsSelect(){const d=todayISO(),G={};DB.people.forEach(p=>{const a=asgAt(p.id,d)||DB.assignments.filter(x=>x.personId===p.id).sort((x,y)=>y.from.localeCompare(x.from))[0];if(!a)return;(G[a.role]=G[a.role]||[]).push(p)});
-  const lg=DB.users.filter(u=>!u.personId);
-  return `<select onchange="closePops();viewAs(this.value)" style="width:100%"><option value="">Admin</option>${lg.length?`<optgroup label="Logins">${lg.map(u=>`<option value="__u:${esc(u.id)}" ${ME.email===u.id?'selected':''}>${esc(u.id)}</option>`).join('')}</optgroup>`:''}${ROLES.filter(r=>G[r]).map(r=>`<optgroup label="${r}">${G[r].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}" ${ME.personId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select>`}
-function viewAs(v){if(!v)ME={email:'demo@local',role:'admin',personId:'',pages:ALL_EDIT,scope:'all',projects:['*']};
-  else if(v.indexOf('__u:')===0){const u=DB.users.find(x=>x.id===v.slice(4));ME=meFromUser(u,u.id,'')}
-  else{const u=userOf(v);ME=meFromUser(u||{pages:{me:'view',bookings:'view',stock:'view'},scope:'team',projects:['*']},u?u.id:'demo@local',v)}UI.mePid='';render()}
-
 async function addRole(){const n=$('#nrN').value.trim();if(!n)return toast('Enter the role name','err');if(CFG().designations.some(d=>norm(d.name)===norm(n)))return toast('That role exists','err');await mAdd('designations',{name:n,level:+$('#nrL').value,profile:'fls',desc:''})}
 async function renameRole(i,v){v=v.trim();const old=CFG().designations[i].name;if(!v||v===old)return;if(CFG().designations.some((d,j)=>j!==i&&norm(d.name)===norm(v)))return toast('That role exists','err');
   const ch=DB.assignments.filter(a=>a.role===old).map(a=>Object.assign({},a,{role:v}));if(ch.length)await Store.putMany('assignments',ch);await mEdit('designations',i,'name',v);toast(`Renamed · ${ch.length} posting(s) updated`)}
+
+/* =========================================================
+   IN4-STYLE ACCESS: Employee List · App Roles (role → users) · Role-wise Staffing (projects)
+   A user's pages and data scope come from the App Roles they are mapped to.
+   A user's projects come from Staffing (Project or Sub Project), unless a role or the user has "All projects".
+   ========================================================= */
+const SCOPES=[['all','All data (every team)'],['team','Own team (self + everyone reporting under)'],['self','Only own bookings']];
+const SC_ORD={self:0,team:1,all:2};
+function tplOf(k){return CFG().profiles[k]}
+function legacyTpl(u){return tplOf(u.profile||(u.role==='management'?'management':defaultProfile(u.personId)))||{}}
+function roleById(id){return DB.approles.find(r=>r.id===id)}
+function rolesOfPerson(pid){const p=personById(pid);return ((p&&p.appRoles)||[]).map(roleById).filter(Boolean)}
+function rolesOfUser(u){if(!u)return [];return u.personId?rolesOfPerson(u.personId):(u.appRoles||[]).map(roleById).filter(Boolean)}
+function effAccess(u){if(!u)return {admin:false,pages:{},scope:'self',allProj:false,roles:[],named:[]};
+  const R=rolesOfUser(u);const admin=u.role==='admin'||R.some(r=>r.admin);
+  if(admin)return {admin:true,pages:ALL_EDIT,scope:'all',allProj:true,roles:R,named:[]};
+  const pages={};const add=pg=>Object.entries(pg||{}).forEach(([k,v])=>{if(v==='edit'||(v==='view'&&pages[k]!=='edit'))pages[k]=v});
+  R.forEach(r=>add(r.pages));add(u.pages);if(!R.length&&!u.pages&&u.profile)add(legacyTpl(u).pages);
+  let sc=-1;R.forEach(r=>sc=Math.max(sc,SC_ORD[r.scope]==null?1:SC_ORD[r.scope]));if(u.scope&&SC_ORD[u.scope]!=null)sc=Math.max(sc,SC_ORD[u.scope]);if(sc<0)sc=1;
+  return {admin:false,pages,scope:['self','team','all'][sc],allProj:R.some(r=>r.allProjects)||(u.projects||[]).includes('*'),roles:R,named:(u.projects||[]).filter(x=>x!=='*')}}
+function pagesOf(u){return effAccess(u).pages}
+function scopeOfU(u){return effAccess(u).scope}
+function meFromUser(u,email,pid){const e=effAccess(u);return {email,role:e.admin?'admin':(e.scope==='all'?'management':'user'),personId:(u&&u.personId)||pid||'',pages:e.pages,scope:e.scope,allProj:e.allProj,named:e.named}}
+function access(page){if(ME.role==='admin')return 'edit';return (ME.pages||{})[page]||'none'}
+function profileOfPerson(pid){const u=userOf(pid);return effAccess(u||{personId:pid}).admin?'admin':'custom'}
+function staffedFor(pid,d){d=d||todayISO();return DB.staffing.filter(s=>s.personId===pid&&s.from<=d&&(!s.to||s.to>=d))}
+function projOK(p,sub){if(ME.role==='admin'||ME.allProj)return true;const k=norm(p),ks=norm(sub||'');
+  if((ME.named||[]).some(x=>norm(x)===k))return true;
+  return staffedFor(ME.personId).some(s=>norm(s.project)===k&&(!s.sub||!ks||norm(s.sub)===ks))}
+function projectsOfU(u){const e=effAccess(u);if(e.allProj)return ['*'];return [...new Set(e.named.concat(u&&u.personId?staffedFor(u.personId).map(s=>s.project+(s.sub?' › '+s.sub:'')):[]))]}
+function loadedProjects(){return [...new Set(DB.units.filter(u=>!u.missing).map(u=>u.project).concat(DB.bookings.map(b=>b.project)))].filter(Boolean).sort(natCmp)}
+function loadedSubs(){const m=new Map();DB.units.filter(u=>!u.missing).forEach(u=>{if(u.sub&&u.sub!==u.project)m.set(u.project+'||'+u.sub,[u.project,u.sub])});DB.bookings.forEach(b=>{if(b.subProject&&b.subProject!==b.project)m.set(b.project+'||'+b.subProject,[b.project,b.subProject])});return [...m.values()].sort((a,b)=>natCmp(a[0]+a[1],b[0]+b[1]))}
+function accessSummary(u,pid){const e=effAccess(u||{personId:pid});if(e.admin)return '<span class="badge or">Full admin</span>';
+  return e.roles.map(r=>`<span class="badge">${esc(r.name)}</span>`).join(' ')||'<span class="badge mu">No app role</span>'}
+
+/* ---------- default App Roles (created once) ---------- */
+async function seedAppRoles(){if(DB.approles.length||!(ME.role==='admin'))return;const P=DEF_CFG.profiles;
+  const R=[{id:'r_admin',name:'System Admin',desc:'Full access to every page, all data and all projects',admin:true,scope:'all',allProjects:true,pages:{}},
+    {id:'r_mgmt',name:'Management',desc:'View everything, change nothing',scope:'all',allProjects:true,pages:P.management.pages},
+    {id:'r_shead',name:'Sales Head',desc:'Team head — own team, all projects',scope:'team',allProjects:true,pages:P.head.pages},
+    {id:'r_sgm',name:'Sales GM',desc:'GM — own team, all projects',scope:'team',allProjects:true,pages:P.head.pages},
+    {id:'r_sagm',name:'Sales AGM',desc:'AGM / DGM — own team, staffed projects',scope:'team',allProjects:false,pages:P.agm.pages},
+    {id:'r_sexe',name:'Sales Executive',desc:'Front-line sales — own bookings, staffed projects',scope:'team',allProjects:false,pages:P.fls.pages},
+    {id:'r_crm',name:'CRM',desc:'Stock and bookings, all projects',scope:'all',allProjects:true,pages:P.crm.pages}];
+  await Store.putMany('approles',R.map(r=>Object.assign(r,{at:nowISO(),by:ME.email})));
+  const map={1:'r_mgmt',2:'r_shead',3:'r_sgm',4:'r_sagm',5:'r_sexe'};const d=todayISO();const ch=[];
+  DB.people.forEach(p=>{if(p.appRoles&&p.appRoles.length)return;const a=asgAt(p.id,d)||DB.assignments.filter(x=>x.personId===p.id).sort((x,y)=>y.from.localeCompare(x.from))[0];const r=a&&map[LEVEL[a.role]];if(r)ch.push(Object.assign({},p,{appRoles:[r]}))});
+  if(ch.length)await Store.putMany('people',ch);await audit('App roles created',`${R.length} default roles; ${ch.length} employee(s) mapped from their sales role`)}
+/* keep each login's users record in step with its roles (the database rules read "role") */
+async function syncUserDoc(pid){const p=personById(pid);if(!p||!p.email)return;const id=p.email.toLowerCase();const old=DB.users.find(u=>u.id===id);const R=rolesOfPerson(pid);
+  const admin=R.some(r=>r.admin)||SUPER_ADMINS.map(x=>x.toLowerCase()).includes(id);const nu=Object.assign({},old||{},{id,personId:pid,role:admin?'admin':(effAccess(Object.assign({},old||{},{personId:pid,role:''})).scope==='all'?'management':'user')});
+  if(!old&&!R.length)return;if(old&&old.role===nu.role&&old.personId===pid)return;await Store.put('users',nu)}
+
+/* ---------- shared bits ---------- */
+function segSet(b,v){b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}
+function pageGrid(pg){return `<div class="pg-grid">${PAGES.map(([id,l])=>{const a=(pg||{})[id]||'none';return `<div class="pg-it"><span>${esc(l)}</span><div class="seg3" data-pg="${id}">${['none','view','edit'].map(v=>`<button type="button" class="${a===v?'on':''}" onclick="segSet(this)">${v==='none'?'—':v==='view'?'View':'Edit'}</button>`).join('')}</div></div>`}).join('')}</div>`}
+function readGrid(root){const pages={};(root||document).querySelectorAll('.seg3').forEach(s=>{const on=[...s.querySelectorAll('button')].findIndex(b=>b.classList.contains('on'));const v=['none','view','edit'][on<0?0:on];if(v!=='none')pages[s.dataset.pg]=v});return pages}
+function azBar(cur,fn){return `<div class="az">Index (Employee) : ${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>`<a class="${cur===c?'on':''}" onclick="${fn}('${c}')">${c}</a>`).join('')}<a class="${!cur?'on':''}" onclick="${fn}('')">ALL</a></div>`}
+
+/* =========================================================
+   EMPLOYEE LIST
+   ========================================================= */
+function companies(){return [...new Set(DB.people.map(p=>p.company).filter(Boolean))].sort()}
+function groups(){return [...new Set(DB.people.map(p=>p.group).filter(Boolean))].sort()}
+function empAZ(c){UI.eaz=c;render()}
+function rUsers(){const d=todayISO();const q=norm(UI.uq||''),co=UI.eco||'',az=UI.eaz||'';
+  const L=DB.people.slice().sort((a,b)=>a.name.localeCompare(b.name)).filter(p=>(!co||p.company===co)&&(!az||p.name.toUpperCase().startsWith(az))&&(!q||norm([p.name,p.code,p.email,p.mobile,p.group,p.designation].join(' ')).includes(q)));
+  return `<div class="filter-bar"><div class="filter-field"><label>Company</label><select onchange="UI.eco=this.value;render()"><option value="">--All--</option>${companies().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+   <div class="filter-field"><label>Employee name / code</label><input value="${esc(UI.uq||'')}" placeholder="Name, code, mail or mobile" onchange="UI.uq=this.value;render()"></div>
+   <button class="btn btn-accent adm" onclick="userForm()">${SVG(IC.plus)}Add employee</button><button class="btn adm" onclick="$('#usFile').click()">${SVG(IC.upload)}Upload Excel</button><input type="file" id="usFile" accept=".xlsx,.xls" style="display:none" onchange="importUsers(this.files[0])"><button class="btn" onclick="usersTemplate()">${SVG(IC.download)}Template / export</button></div>
+  <div class="table-card">${azBar(az,'empAZ')}<div class="tw" style="max-height:66vh;border:0"><table class="stack"><thead><tr><th>Employee Name</th><th>Code</th><th>Group</th><th>Designation</th><th>Company</th><th>Mail ID</th><th>Mobile</th><th>Sales role · Team</th><th>App roles</th><th>Login</th></tr></thead><tbody>
+  ${L.map(p=>{const a=asgAt(p.id,d);const u=userOf(p.id);return `<tr><td><a href="#" onclick="userForm('${p.id}');return false"><b>${esc(p.name)}</b></a>${p.active===false?' <span class="badge mu">inactive</span>':''}</td><td>${esc(p.code||'')}</td><td>${esc(p.group||'')}</td><td>${esc(p.designation||'')}</td><td class="small">${esc(p.company||'')}</td><td class="small">${esc(p.email||'')}</td><td>${esc(p.mobile||'')}</td>
+    <td class="small">${a?esc(a.role)+' · '+esc(teamOf(p.id,d)||''):'<span class="mu">—</span>'}</td><td>${accessSummary(u,p.id)}</td><td>${u?'<span class="badge gr">Yes</span>':p.email?'<span class="badge mu">Not yet</span>':'<span class="badge mu">No mail</span>'}</td></tr>`}).join('')||'<tr><td colspan="10" class="mu">No employees match.</td></tr>'}</tbody></table></div><div class="small mu" style="padding:10px 16px">${L.length} of ${DB.people.length} employee(s)</div></div>
+  <div class="card"><h3>Logins without an employee record</h3><p class="small mu" style="margin-top:-6px">Only for people who are not in the employee list (for example an auditor).</p>${DB.users.filter(u=>!u.personId).map(u=>`<div class="row" style="margin:6px 0"><b>${esc(u.id)}</b>${accessSummary(u)}<button class="btn sm adm" onclick="loginForm(${jsAttr(u.id)})">Edit</button></div>`).join('')||'<p class="small mu">None.</p>'}<button class="btn sm adm" onclick="loginForm()">${SVG(IC.plus)}Add a login</button></div>`}
+function roleChecks(sel){return `<div class="cklist" id="fRoles" style="max-height:180px">${DB.approles.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(r=>`<label><input type="checkbox" value="${r.id}" ${(sel||[]).includes(r.id)?'checked':''}> <b>${esc(r.name)}</b> <span class="small mu">${esc(r.desc||'')}</span></label>`).join('')||'<span class="small mu">No app roles yet — create them in App Roles.</span>'}</div>`}
+function userForm(id){const p=id?personById(id):{name:'',shortName:'',email:'',mobile:'',aliases:[],active:true,appRoles:[]};const a=id?asgAt(id,todayISO()):null;const u=id?userOf(id):null;const ds=CFG().designations.slice().sort((x,y)=>x.level-y.level);
+  const st=id?staffedFor(id):[];
+  openModal(`<div class="modal-header"><div><h3>${id?esc(p.name):'Add employee'}</h3><div class="modal-sub">Employee details, application roles, project staffing and sales reporting line</div></div><button type="button" class="modal-close" onclick="closeModal()">×</button></div><div class="modal-body" style="margin-top:0;padding-top:14px">
+   <h4 style="margin-top:0">Employee</h4><div class="grid3">
+   <label class="f">Code<input id="fC" value="${esc(p.code||'')}"></label><label class="f">Employee name (as in ERP "Booked By") *<input id="fN" value="${esc(p.name)}"></label><label class="f">Short name<input id="fS" value="${esc(p.shortName||'')}"></label>
+   <label class="f">Group (department)<input id="fG" list="grDL" value="${esc(p.group||'')}"><datalist id="grDL">${groups().map(g=>`<option>${esc(g)}</option>`).join('')}</datalist></label>
+   <label class="f">Designation<input id="fD" value="${esc(p.designation||'')}" placeholder="e.g. Assistant Manager"></label>
+   <label class="f">Company<input id="fCo" list="coDL" value="${esc(p.company||(companies()[0]||'MP Developers'))}"><datalist id="coDL">${companies().map(g=>`<option>${esc(g)}</option>`).join('')}</datalist></label>
+   <label class="f">Mail ID (login)<input id="fE" type="email" value="${esc(p.email||'')}" placeholder="name@mpdevelopers.com"></label><label class="f">Contact no.<input id="fM" inputmode="tel" value="${esc(p.mobile||'')}" placeholder="10-digit mobile"></label>
+   ${DEMO?'<span></span>':`<label class="f">Set password (min 6; blank = no change)<input id="fW" type="text" autocomplete="new-password"></label>`}</div>
+   <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="fX" ${p.active!==false?'checked':''}> Active</label>
+   <h4>Application roles <span class="small mu" style="font-weight:400">— decide which pages this employee sees</span></h4>${roleChecks(p.appRoles)}
+   <details style="margin-top:8px" ${u&&u.pages&&Object.keys(u.pages).length?'open':''}><summary class="small" style="cursor:pointer">Extra pages for this employee only (on top of the roles)</summary>${pageGrid(u&&u.pages)}</details>
+   <h4>Projects</h4><label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="fAP" ${u&&(u.projects||[]).includes('*')?'checked':''}> All projects for this employee</label>
+   <div class="small mu">Otherwise projects come from the employee's roles ("All projects" roles) or from <b>Staffing</b>. Staffed now: ${st.map(s=>`<span class="chip">${esc(s.project)}${s.sub?' › '+esc(s.sub):''}</span>`).join(' ')||'none'}${id&&canEdit('staff')?` · <a href="#" onclick="closeModal();UI.stTab='bulk';UI.bs={roles:[],projects:[],entity:'project',q:${jsAttr(p.name)},go:true};go('staff');return false">Staff to projects →</a>`:''}</div>
+   <details style="margin-top:14px" ${a?'open':''}><summary style="cursor:pointer"><b>Sales reporting line</b> <span class="small mu">(only for the sales team — used for targets and incentive roll-up)</span></summary><div class="grid2" style="margin-top:8px">
+   <label class="f">Sales role<select id="fR"><option value="">— not in sales team —</option>${ds.map(x=>`<option ${a&&a.role===x.name?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+   <label class="f">Team<input id="fT" list="tmDL" value="${esc(a?a.team:'')}"><datalist id="tmDL">${[...new Set(teamsList().concat(CFG().teams.map(t=>t.name)))].map(t=>`<option>${esc(t)}</option>`).join('')}</datalist></label>
+   <label class="f">Manager (reports to)<select id="fP">${personOptions(a?a.reportsTo:'','— none (top level) —')}</select></label>
+   <label class="f">Effective from<input type="date" id="fF" value="${a&&a.from>todayISO()?a.from:todayISO().slice(0,8)+'01'}"></label>
+   <label class="f">Other ERP spellings (comma separated)<input id="fL" value="${esc((p.aliases||[]).join(', '))}"></label></div>
+   <p class="small mu">Changing sales role, team or manager keeps the old posting in history and starts a new one from the effective date.</p></details></div>
+   <div class="modal-footer"><span></span><div class="row"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveUserForm('${id||''}')">Submit</button></div></div>`,'big')}
+async function saveUserForm(id){
+  const name=$('#fN').value.trim();if(!name)return toast('Employee name is required','err');const email=$('#fE').value.trim().toLowerCase(),mob=$('#fM').value.replace(/[^\d+]/g,'');
+  if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return toast('Enter a valid mail ID','err');if(mob&&!/^(\+?91)?\d{10}$/.test(mob))return toast('Contact no. should be 10 digits','err');
+  if(DB.people.some(x=>x.id!==id&&norm(x.name)===norm(name)))return toast('An employee with this name already exists','err');
+  if(email&&DB.people.some(x=>x.id!==id&&(x.email||'').toLowerCase()===email))return toast('This mail ID is already used','err');
+  const code=$('#fC').value.trim();if(code&&DB.people.some(x=>x.id!==id&&String(x.code||'')===code))return toast('This employee code is already used','err');
+  const role=$('#fR').value,team=$('#fT').value.trim(),rep=$('#fP').value,from=$('#fF').value||todayISO();
+  const pw=$('#fW')?$('#fW').value:'';if(pw&&pw.length<6)return toast('Password must be at least 6 characters','err');
+  const old=id?personById(id):null;const p=Object.assign({},old||{id:uid(),createdAt:nowISO()},{name,code,shortName:$('#fS').value.trim(),group:$('#fG').value.trim(),designation:$('#fD').value.trim(),company:$('#fCo').value.trim(),email,mobile:mob,
+    aliases:$('#fL').value.split(',').map(s=>s.trim()).filter(Boolean),active:$('#fX').checked,appRoles:[...document.querySelectorAll('#fRoles input:checked')].map(i=>i.value)});
+  if(role){if(rep===p.id)return toast('An employee cannot report to themselves','err');let x=rep,g=0;while(x&&g++<15){if(x===p.id)return toast('That manager would create a reporting loop','err');const ax=asgAt(x,from);x=ax?ax.reportsTo:''}}
+  await Store.put('people',p);
+  if(role){const cur=asgAt(p.id,from);if(!cur||cur.role!==role||cur.reportsTo!==rep||(cur.team||'')!==team){await moveAssignment(p.id,role,rep,team,from,'Employee screen');await audit('Team change',`${p.name}: ${role} under ${pname(rep)||'—'}, ${team||'no team'}, from ${from}`)}}
+  const oldU=userOf(p.id);if(oldU&&oldU.id!==email)await Store.del('users',oldU.id);
+  if(email){const extra=readGrid($('details .pg-grid')?$('details .pg-grid').parentNode:null);const R=rolesOfPerson(p.id);const ap=$('#fAP').checked;
+    if(R.length||Object.keys(extra).length||ap||oldU){const nu=Object.assign({},oldU||{},{id:email,personId:p.id,pages:extra,projects:ap?['*']:[],scope:'',profile:''});nu.role=R.some(r=>r.admin)?'admin':(effAccess(Object.assign({},nu,{role:''})).scope==='all'?'management':'user');await Store.put('users',nu)}
+    if(pw){try{await createLogin(email,pw)}catch(e){if(e.code==='auth/email-already-in-use')toast('Saved. This mail ID already has a password — use "Forgot password" on the sign-in page to change it.');else toast('Saved, but the login could not be created: '+e.message,'err')}}}
+  await audit(id?'Employee edited':'Employee added',`${p.name}${code?' ('+code+')':''}${email?' · '+email:''} · roles: ${rolesOfPerson(p.id).map(r=>r.name).join(', ')||'none'}`);
+  const n=await relinkFor();closeModal();toast('Saved'+(n?` · ${n} booking(s) linked`:''));render()}
+function loginForm(email){const u=email?DB.users.find(x=>x.id===email):{id:'',appRoles:[]};
+  openModal(`<div class="modal-header"><div><h3>${email?'Edit login':'Add login'}</h3><div class="modal-sub">A login that is not in the employee list</div></div><button type="button" class="modal-close" onclick="closeModal()">×</button></div><div class="modal-body" style="margin-top:0;padding-top:14px">
+   <div class="grid2"><label class="f">Mail ID<input id="lgE" value="${esc(u.id)}" ${email?'disabled':''}></label>${DEMO||email?'':`<label class="f">Password (min 6)<input id="lgW" type="text"></label>`}</div>
+   <h4>Application roles</h4>${roleChecks(u.appRoles)}<label class="f" style="flex-direction:row;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="fAP" ${(u.projects||[]).includes('*')?'checked':''}> All projects</label></div>
+   <div class="modal-footer">${email?`<button class="btn rd" onclick="delUser(${jsAttr(email)})">Remove access</button>`:'<span></span>'}<div class="row"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveLogin(${jsAttr(email||'')})">Submit</button></div></div>`,'big')}
+async function saveLogin(email){const e=(email||$('#lgE').value).trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return toast('Enter a valid mail ID','err');
+  const ar=[...document.querySelectorAll('#fRoles input:checked')].map(i=>i.value);if(!ar.length)return toast('Tick at least one application role','err');
+  const nu=Object.assign({},DB.users.find(x=>x.id===e)||{},{id:e,personId:'',appRoles:ar,projects:$('#fAP').checked?['*']:[],pages:{},scope:'',profile:''});nu.role=ar.map(roleById).some(r=>r&&r.admin)?'admin':(effAccess(Object.assign({},nu,{role:''})).scope==='all'?'management':'user');
+  await Store.put('users',nu);const pw=$('#lgW')?$('#lgW').value:'';if(pw)try{await createLogin(e,pw)}catch(x){if(x.code!=='auth/email-already-in-use')toast(x.message,'err')}
+  await audit('Login saved',e);closeModal();toast('Saved');render()}
+function usersTemplate(){const rows=[['Code','Employee Name','Group','Designation','Company','Email','Contact No','App Roles','Sales Role','Team','Manager','Effective From (YYYY-MM-DD)','All Projects (Yes/No)','Other ERP spellings']];const d=todayISO();
+  DB.people.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{const a=asgAt(p.id,d);const u=userOf(p.id);rows.push([p.code||'',p.name,p.group||'',p.designation||'',p.company||'',p.email||'',p.mobile||'',rolesOfPerson(p.id).map(r=>r.name).join('; '),a?a.role:'',a?a.team:'',a?pname(a.reportsTo):'',a?a.from:'',u&&(u.projects||[]).includes('*')?'Yes':'',(p.aliases||[]).join(', ')])});
+  if(rows.length===1)rows.push(['251','Venkatesan A','Sales','Assistant Manager','MP Developers','venkat@mpdevelopers.com','9876543210','Sales Executive','FLS','Team A','Ravi Shankar T S','2026-12-01','','']);
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:8},{wch:28},{wch:14},{wch:22},{wch:18},{wch:30},{wch:13},{wch:22},{wch:10},{wch:10},{wch:24},{wch:14},{wch:10},{wch:20}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Employees');
+  const r=[['App Role','Description']];DB.approles.forEach(x=>r.push([x.name,x.desc||'']));XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r),'App Roles');
+  const s=[['Sales Role','Level']];CFG().designations.forEach(x=>s.push([x.name,x.level]));XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s),'Sales Roles');XLSX.writeFile(wb,'MP_ERP_Employees.xlsx')}
+async function importUsers(file){if(!file)return;try{
+  const wb=await readWorkbook(file);const rows=readRows(wb.Sheets[wb.SheetNames[0]]);const hi=rows.findIndex(r=>r.some(c=>['name','employee name','erp name'].includes(norm(c))));if(hi<0)throw new Error('Header "Employee Name" not found');
+  const H=rows[hi].map(norm);const ci=(...ns)=>{for(const n of ns){const i=H.indexOf(n);if(i>=0)return i}for(const n of ns){const i=H.findIndex(h=>h.startsWith(n));if(i>=0)return i}return -1};
+  const C={c:ci('code'),n:ci('employee name','name','erp name'),s:ci('short name'),g:ci('group','department'),d:ci('designation','role'),co:ci('company'),e:ci('email','mail id','mail'),m:ci('contact no','mobile','mob'),ar:ci('app roles','app role'),r:ci('sales role'),t:ci('team'),mg:ci('manager','reports to'),f:ci('effective from'),ap:ci('all projects'),o:ci('other erp')};
+  const v=(r,k)=>C[k]>=0?String(r[C[k]]==null?'':r[C[k]]).trim():'';
+  const data=rows.slice(hi+1).filter(r=>v(r,'n'));const warn=[];let np=0,nc=0;
+  for(const r of data){const name=v(r,'n');let p=personByName(name);const fresh=!p;p=Object.assign({},p||{id:uid(),createdAt:nowISO(),aliases:[],active:true},{name});
+    [['c','code'],['s','shortName'],['g','group'],['d','designation'],['co','company']].forEach(([k,f])=>{if(v(r,k))p[f]=v(r,k)});
+    if(v(r,'e'))p.email=v(r,'e').toLowerCase();if(v(r,'m'))p.mobile=v(r,'m').replace(/[^\d+]/g,'');
+    if(v(r,'o'))p.aliases=[...new Set((p.aliases||[]).concat(v(r,'o').split(',').map(x=>x.trim()).filter(Boolean)))];
+    if(v(r,'ar')){const ids=[];v(r,'ar').split(/[;,\n]/).map(x=>x.trim()).filter(Boolean).forEach(x=>{const ro=DB.approles.find(y=>norm(y.name)===norm(x));if(ro)ids.push(ro.id);else warn.push(`${name}: app role "${x}" not found — create it in App Roles`)});p.appRoles=[...new Set(ids)]}
+    await Store.put('people',p);if(fresh)np++}
+  const ord=data.slice().sort((a,b)=>(LEVEL[v(a,'r')]||9)-(LEVEL[v(b,'r')]||9));
+  for(const r of ord){const p=personByName(v(r,'n'));const sr=v(r,'r');const role=sr&&ROLES.find(x=>norm(x)===norm(sr));
+    if(sr&&!role)warn.push(`${p.name}: sales role "${sr}" not found — add it in Masters › Sales hierarchy`);
+    if(role){const from=parseDate(C.f>=0?r[C.f]:'')||todayISO();const mt=v(r,'mg');let rep='';
+      if(mt&&norm(mt)!=='na'){const m=personByAny(mt,{roles:ROLES.filter(x=>LEVEL[x]<LEVEL[role]),date:from});if(m.p)rep=m.p.id;else warn.push(`${p.name}: manager "${mt}" not found`)}
+      const team=v(r,'t');const cur=asgAt(p.id,from);if(!cur||cur.role!==role||cur.reportsTo!==rep||(cur.team||'')!==team){await moveAssignment(p.id,role,rep,team,from,'Employee Excel upload');nc++}}
+    if(p.email){const old=DB.users.find(x=>x.id===p.email);const ap=norm(v(r,'ap'));if(old||rolesOfPerson(p.id).length||ap==='yes'){const nu=Object.assign({},old||{},{id:p.email,personId:p.id,scope:'',profile:''});if(ap==='yes')nu.projects=['*'];else if(ap==='no')nu.projects=[];
+      nu.role=rolesOfPerson(p.id).some(x=>x.admin)?'admin':(effAccess(Object.assign({},nu,{role:''})).scope==='all'?'management':'user');await Store.put('users',nu)}}}
+  await audit('Employee Excel uploaded',`${file.name}: ${data.length} rows, ${np} new, ${nc} posting changes`);const L=await relinkFor();toast(`${np} new employee(s), ${nc} sales posting change(s)${L?`, ${L} booking(s) linked`:''}`);
+  if(warn.length)openModal(`<h3>Uploaded with notes</h3><ul>${warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul><button class="btn" onclick="closeModal()">OK</button>`);render()}catch(e){console.error(e);toast('Upload failed: '+e.message,'err')}}
+
+/* =========================================================
+   APP ROLES (Application Role List → role definition + Role to User Mapping)
+   ========================================================= */
+function rAccess(){if(UI.arEdit)return roleEditor(UI.arEdit);const ed=canEdit('access');const q=norm(UI.arq||'');
+  const L=DB.approles.slice().sort((a,b)=>a.name.localeCompare(b.name)).filter(r=>!q||norm(r.name+' '+(r.desc||'')).includes(q));
+  const cnt=id=>DB.people.filter(p=>(p.appRoles||[]).includes(id)).length+DB.users.filter(u=>!u.personId&&(u.appRoles||[]).includes(id)).length;
+  return `<div class="filter-bar"><div class="filter-field"><label>Application role</label><input value="${esc(UI.arq||'')}" placeholder="Type to search" oninput="UI.arq=this.value;clearTimeout(window._arT);window._arT=setTimeout(()=>{render();const i=document.querySelector('.filter-bar input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)"></div>
+   ${ed?`<button class="btn btn-accent" onclick="UI.arEdit='_new';render()">${SVG(IC.plus)}Create Application Role</button>`:''}</div>
+   <div class="table-card"><div class="tw" style="max-height:none;border:0"><table><thead><tr><th>Application Roles</th><th>Description</th><th>Pages</th><th>Data scope</th><th>Projects</th><th class="n">Users</th></tr></thead><tbody>
+   ${L.map(r=>{const n=Object.keys(r.pages||{}).length;return `<tr style="cursor:pointer" onclick="UI.arEdit='${r.id}';render()"><td><a href="#" onclick="return false"><b>${esc(r.name)}</b></a></td><td class="small">${esc(r.desc||'')}</td><td>${r.admin?'<span class="badge or">All · edit</span>':`<span class="badge">${n} page(s)</span>`}</td><td class="small">${r.admin?'All data':esc((SCOPES.find(s=>s[0]===r.scope)||SCOPES[1])[1].split(' (')[0])}</td><td class="small">${r.admin||r.allProjects?'All projects':'From Staffing'}</td><td class="n">${cnt(r.id)}</td></tr>`}).join('')||'<tr><td colspan="6" class="mu">No application roles yet.</td></tr>'}</tbody></table></div></div>`}
+function roleEditor(id){const ed=canEdit('access');let r=id==='_new'?{name:'',desc:'',pages:{me:'view'},scope:'team',allProjects:false,admin:false}:roleById(id);if(!r){UI.arEdit=null;return rAccess()}
+  if(_roleForm&&_roleForm.id===id)r=Object.assign({},r,{name:_roleForm.n,desc:_roleForm.d,admin:_roleForm.a,scope:_roleForm.s,allProjects:_roleForm.p==='all',pages:_roleForm.pages});else _roleForm=null;
+  const inR=new Set(DB.people.filter(p=>(p.appRoles||[]).includes(id)).map(p=>p.id));UI.arSel=UI.arSel&&UI.arSel.id===id?UI.arSel:{id,set:inR};
+  const grp=UI.arGrp||'';const all=DB.people.filter(p=>p.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
+  return `<div class="row" style="margin-bottom:14px"><button class="btn" onclick="UI.arEdit=null;UI.arSel=null;render()">← Application Role List</button></div>
+  <div class="card"><h3>Role Definition</h3><div class="grid2"><label class="f">Role Name *<input id="rN" value="${esc(r.name)}" ${ed?'':'disabled'}></label><label class="f">Role Description<input id="rD" value="${esc(r.desc||'')}" ${ed?'':'disabled'}></label></div>
+   <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="rA" ${r.admin?'checked':''} onchange="document.getElementById('rRest').style.display=this.checked?'none':''"> <b>System admin role</b> <span class="small mu">— every page with edit, all data and all projects</span></label>
+   <div id="rRest" style="${r.admin?'display:none':''}"><div class="grid2"><label class="f">Data scope<select id="rS">${SCOPES.map(([k,l])=>`<option value="${k}" ${r.scope===k?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="f">Projects<select id="rP"><option value="staff" ${r.allProjects?'':'selected'}>Only projects the user is staffed on</option><option value="all" ${r.allProjects?'selected':''}>All projects</option></select></label></div>
+    <h4>System access (pages)</h4>${pageGrid(r.pages)}</div></div>
+  <div class="card"><h3>Role to User Mapping</h3><div class="row" style="margin-bottom:10px"><div class="filter-field" style="min-width:200px"><label>Group</label><select onchange="UI.arGrp=this.value;keepRoleForm();render()"><option value="">All groups</option>${groups().map(g=>`<option ${g===grp?'selected':''}>${esc(g)}</option>`).join('')}</select></div><div class="filter-field" style="min-width:220px"><label>Find</label><input placeholder="Name or code" oninput="dualFilter(this.value)"></div></div>
+   <div class="dual"><div><div class="dual-h">List of Users</div><select multiple id="duL" ondblclick="dualMove(1)">${all.filter(p=>!UI.arSel.set.has(p.id)&&(!grp||p.group===grp)).map(p=>`<option value="${p.id}">${esc(p.name)}${p.code?' · '+esc(p.code):''}${p.group?' · '+esc(p.group):''}</option>`).join('')}</select></div>
+    <div class="dual-b"><button type="button" class="btn btn-accent sm" title="Add selected" onclick="dualMove(1)">›</button><button type="button" class="btn btn-accent sm" title="Remove selected" onclick="dualMove(0)">‹</button><button type="button" class="btn sm" title="Add all shown" onclick="dualMove(1,true)">»</button><button type="button" class="btn sm" title="Remove all" onclick="dualMove(0,true)">«</button></div>
+    <div><div class="dual-h">Selected Users (${UI.arSel.set.size})</div><select multiple id="duR" ondblclick="dualMove(0)">${[...UI.arSel.set].map(personById).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}">${esc(p.name)}${p.code?' · '+esc(p.code):''}${p.group?' · '+esc(p.group):''}</option>`).join('')}</select></div></div>
+   <p class="small mu">Select names and press › to add or ‹ to remove (double-click also works). Hold Ctrl / Shift to pick several. Employees without a Mail ID are mapped too, but can only sign in once they have one.</p></div>
+  ${ed?`<div class="row" style="justify-content:center;margin:6px 0 24px"><button class="btn btn-accent" onclick="saveRole('${id}')">Submit</button><button class="btn" onclick="UI.arEdit=null;UI.arSel=null;render()">Cancel</button>${id!=='_new'?`<button class="btn rd" onclick="delRole('${id}')">Delete role</button>`:''}</div>`:''}`}
+let _roleForm=null;
+function keepRoleForm(){_roleForm={id:UI.arEdit,n:$('#rN').value,d:$('#rD').value,a:$('#rA').checked,s:$('#rS').value,p:$('#rP').value,pages:readGrid($('#rRest'))}}
+function dualFilter(q){q=norm(q);['#duL','#duR'].forEach(s=>[...$(s).options].forEach(o=>o.hidden=!!q&&!norm(o.textContent).includes(q)))}
+function dualMove(add,all){const from=$(add?'#duL':'#duR');const opts=[...from.options].filter(o=>all?!o.hidden:o.selected);if(!opts.length)return toast('Select a name first','err');
+  opts.forEach(o=>add?UI.arSel.set.add(o.value):UI.arSel.set.delete(o.value));keepRoleForm();render()}
+async function saveRole(id){const name=$('#rN').value.trim();if(!name)return toast('Role name is required','err');if(DB.approles.some(r=>r.id!==id&&norm(r.name)===norm(name)))return toast('That role name exists','err');
+  const isNew=id==='_new';const rid=isNew?'r_'+uid():id;const admin=$('#rA').checked;
+  const r=Object.assign({},isNew?{}:roleById(id),{id:rid,name,desc:$('#rD').value.trim(),admin,scope:admin?'all':$('#rS').value,allProjects:admin||$('#rP').value==='all',pages:admin?{}:readGrid($('#rRest')),at:nowISO(),by:ME.email});
+  if(!admin&&!Object.keys(r.pages).length)return toast('Give the role at least one page','err');
+  if(!isNew&&roleById(id).admin&&!admin&&!DB.approles.some(x=>x.id!==id&&x.admin))if(!confirm('This is the only admin role. Continue?'))return;
+  await Store.put('approles',r);const sel=UI.arSel.set;const ch=[];
+  DB.people.forEach(p=>{const has=(p.appRoles||[]).includes(id)||(isNew&&false);const want=sel.has(p.id);if(want&&!(p.appRoles||[]).includes(rid))ch.push(Object.assign({},p,{appRoles:(p.appRoles||[]).concat([rid])}));else if(!want&&(p.appRoles||[]).includes(rid))ch.push(Object.assign({},p,{appRoles:p.appRoles.filter(x=>x!==rid)}))});
+  if(ch.length)await Store.putMany('people',ch);for(const p of ch)await syncUserDoc(p.id);
+  await audit(isNew?'App role created':'App role saved',`${name}: ${admin?'admin':Object.keys(r.pages).length+' pages, '+r.scope+', '+(r.allProjects?'all projects':'staffed projects')} · ${sel.size} user(s)`);
+  UI.arEdit=null;UI.arSel=null;_roleForm=null;toast(`Saved · ${ch.length} mapping change(s)`);render()}
+async function delRole(id){const r=roleById(id);const ppl=DB.people.filter(p=>(p.appRoles||[]).includes(id));if(!confirm(`Delete role "${r.name}"? ${ppl.length} employee(s) will lose it.`))return;
+  const ch=ppl.map(p=>Object.assign({},p,{appRoles:p.appRoles.filter(x=>x!==id)}));if(ch.length)await Store.putMany('people',ch);await Store.del('approles',id);for(const p of ch)await syncUserDoc(p.id);
+  await audit('App role deleted',r.name);UI.arEdit=null;UI.arSel=null;render()}
+
+/* =========================================================
+   STAFFING — "Staffing" list + "Bulk Staffing" (Role Wise Staffing, Project / Sub Project)
+   ========================================================= */
+const _rStaffList=typeof rStaff==='function'?rStaff:null;
+function rStaffTabs(){const T=UI.stTab||'list';return `<div class="toggle-tabs" style="margin-bottom:16px"><button type="button" class="toggle-tab ${T==='list'?'active':''}" onclick="UI.stTab='list';render()">Staffing</button><button type="button" class="toggle-tab ${T==='bulk'?'active':''}" onclick="UI.stTab='bulk';render()">Bulk Staffing</button><button type="button" class="toggle-tab ${T==='my'?'active':''}" onclick="UI.stTab='my';render()">My Staffing</button></div>`}
+function rStaffPage(){const T=UI.stTab||'list';if(T==='bulk'&&canEdit('staff'))return rStaffTabs()+rBulkStaff();if(T==='my')return rStaffTabs()+rMyStaff();return rStaffTabs()+_rStaffList()}
+function rMyStaff(){if(!ME.personId)return `<div class="card small mu">Your login is not linked to an employee record.</div>`;const L=DB.staffing.filter(s=>s.personId===ME.personId).sort((a,b)=>b.from.localeCompare(a.from));
+  return `<div class="table-card"><div class="tw" style="max-height:none;border:0"><table><thead><tr><th>Project</th><th>Sub project</th><th>Role</th><th>From</th><th>To</th></tr></thead><tbody>${L.map(s=>`<tr><td>${esc(s.project)}</td><td>${esc(s.sub||'All')}</td><td>${esc(s.role||'')}</td><td>${fmtDate(s.from)}</td><td>${s.to?fmtDate(s.to):'<span class="badge gr">Active</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="mu">Not staffed on any project.</td></tr>'}</tbody></table></div></div>`}
+function bsState(){return UI.bs||(UI.bs={roles:[],projects:[],entity:'project',q:'',go:false})}
+function rBulkStaff(){const B=bsState();const ent=B.entity;const items=ent==='sub'?loadedSubs().map(([p,s])=>[p+'||'+s,`${p} › ${s}`]):loadedProjects().map(p=>[p,p]);
+  let h=`<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end"><h3 style="margin:0">Role Wise Staffing — ${ent==='sub'?'Sub Project':'Project'}</h3><div class="toggle-tabs"><button type="button" class="toggle-tab ${ent==='project'?'active':''}" onclick="bsKeep();UI.bs.entity='project';UI.bs.projects=[];UI.bs.go=false;render()">Project</button><button type="button" class="toggle-tab ${ent==='sub'?'active':''}" onclick="bsKeep();UI.bs.entity='sub';UI.bs.projects=[];UI.bs.go=false;render()">Sub Project</button></div></div>
+   <div class="bs-grid"><div class="bs-box"><div class="dual-h">Application Role</div><div class="bs-list" id="bsR">${DB.approles.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(r=>`<label><input type="checkbox" value="${r.id}" ${B.roles.includes(r.id)?'checked':''}> ${esc(r.name)}</label>`).join('')}</div></div>
+    <div class="bs-box"><div class="dual-h">${ent==='sub'?'Sub Project':'Project'} <input class="bs-f" placeholder="filter…" oninput="document.querySelectorAll('#bsP label').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(this.value.toLowerCase())?'':'none')"></div><div class="bs-list" id="bsP">${items.map(([k,l])=>`<label><input type="checkbox" value="${esc(k)}" ${B.projects.includes(k)?'checked':''}> ${esc(l)}</label>`).join('')||'<span class="small mu">Upload the IN4 reports to load projects.</span>'}</div></div></div>
+   <div class="row" style="justify-content:center;margin-top:12px"><button class="btn btn-accent" onclick="bsGo()">Go</button><button class="btn" onclick="UI.bs=null;render()">Reset</button></div></div>`;
+  if(!B.go)return h;
+  if(!B.projects.length)return h+`<div class="card small mu">Tick at least one ${ent==='sub'?'sub project':'project'} and press Go.</div>`;
+  const q=norm(B.q||'');const ppl=DB.people.filter(p=>p.active!==false&&(!B.roles.length||(p.appRoles||[]).some(r=>B.roles.includes(r)))&&(!q||norm((p.code||'')+' '+p.name).includes(q))).sort((a,b)=>a.name.localeCompare(b.name));
+  const PS=B.projects.map(k=>ent==='sub'?k.split('||'):[k,'']);const has=(pid,[p,s])=>staffedFor(pid).some(x=>norm(x.project)===norm(p)&&norm(x.sub||'')===norm(s));
+  h+=`<div class="filter-bar"><div class="filter-field"><label>Employees (code or name)</label><input value="${esc(B.q||'')}" onchange="UI.bs.q=this.value;render()"></div><div class="small mu" style="align-self:center">${PS.length} ${ent==='sub'?'sub project(s)':'project(s)'}: ${PS.map(([p,s])=>esc(p+(s?' › '+s:''))).join(', ')}</div></div>
+  <div class="table-card"><div class="tw" style="max-height:60vh;border:0"><table><thead><tr><th><input type="checkbox" onchange="document.querySelectorAll('.bsE').forEach(i=>i.checked=this.checked)"></th><th>Code</th><th>Name</th><th>Group</th><th>Company</th><th>Email</th><th>Contact No</th><th>App roles</th><th>Already staffed</th></tr></thead><tbody>
+  ${ppl.map(p=>{const n=PS.filter(x=>has(p.id,x)).length;return `<tr><td><input type="checkbox" class="bsE" value="${p.id}" data-was="${n===PS.length?1:0}" ${n===PS.length?'checked':''}></td><td>${esc(p.code||'')}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.group||'')}</td><td class="small">${esc(p.company||'')}</td><td class="small">${esc(p.email||'')}</td><td>${esc(p.mobile||'')}</td><td class="small">${rolesOfPerson(p.id).map(r=>esc(r.name)).join(', ')}</td><td>${n?`<span class="badge gr">${n===PS.length?'Yes':n+' of '+PS.length}</span>`:''}</td></tr>`}).join('')||'<tr><td colspan="9" class="mu">No employees with the selected role(s).</td></tr>'}</tbody></table></div></div>
+  <div class="row" style="justify-content:center;margin:12px 0 24px"><label class="small">From <input type="date" id="bsF" value="${todayISO()}"></label><button class="btn btn-accent" onclick="bsSave()">Save</button><button class="btn" onclick="UI.bs.go=false;render()">Cancel</button></div>`;
+  return h}
+function bsKeep(){const B=bsState();const r=$('#bsR'),p=$('#bsP');if(r)B.roles=[...r.querySelectorAll('input:checked')].map(i=>i.value);if(p)B.projects=[...p.querySelectorAll('input:checked')].map(i=>i.value)}
+function bsGo(){bsKeep();UI.bs.go=true;render()}
+async function bsSave(){const B=bsState();const ent=B.entity;const PS=B.projects.map(k=>ent==='sub'?k.split('||'):[k,'']);const from=$('#bsF').value||todayISO();
+  const rows=[...document.querySelectorAll('.bsE')];const on=rows.filter(i=>i.checked).map(i=>i.value),off=rows.filter(i=>!i.checked&&i.dataset.was==='1').map(i=>i.value);
+  const add=[];on.forEach(pid=>PS.forEach(([p,s])=>{if(!staffedFor(pid).some(x=>norm(x.project)===norm(p)&&norm(x.sub||'')===norm(s)))add.push({id:uid(),project:p,sub:s,personId:pid,role:(rolesOfPerson(pid)[0]||{}).name||'Staff',from,to:'',by:ME.email,at:nowISO()})}));
+  let end=[];if(off.length){if(confirm(`${off.length} employee(s) were unticked. Remove them from the selected ${ent==='sub'?'sub project(s)':'project(s)'} from today? (history is kept)`)){
+    const y=prevDay(todayISO());off.forEach(pid=>PS.forEach(([p,s])=>staffedFor(pid).filter(x=>norm(x.project)===norm(p)&&norm(x.sub||'')===norm(s)).forEach(x=>end.push(Object.assign({},x,{to:y>=x.from?y:x.from})))))}}
+  if(!add.length&&!end.length)return toast('Nothing to change');await Store.putMany('staffing',add.concat(end));
+  await audit('Bulk staffing',`${PS.map(([p,s])=>p+(s?' › '+s:'')).join(', ')}: +${add.length} / −${end.length}`);toast(`Saved · ${add.length} added, ${end.length} removed`);render()}
+
+function viewAsSelect(){const d=todayISO();const G={};DB.people.forEach(p=>{const R=rolesOfPerson(p.id);const k=R.length?R[0].name:'No app role';(G[k]=G[k]||[]).push(p)});const lg=DB.users.filter(u=>!u.personId);
+  return `<select onchange="closePops();viewAs(this.value)" style="width:100%"><option value="">Admin</option>${lg.length?`<optgroup label="Logins">${lg.map(u=>`<option value="__u:${esc(u.id)}" ${ME.email===u.id?'selected':''}>${esc(u.id)}</option>`).join('')}</optgroup>`:''}${Object.keys(G).sort().map(k=>`<optgroup label="${esc(k)}">${G[k].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}" ${ME.personId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select>`}
+function viewAs(v){if(!v)ME={email:'demo@local',role:'admin',personId:'',pages:ALL_EDIT,scope:'all',allProj:true,named:[]};
+  else if(v.indexOf('__u:')===0){const u=DB.users.find(x=>x.id===v.slice(4));ME=meFromUser(u,u.id,'')}
+  else{const u=userOf(v);ME=meFromUser(Object.assign({},u||{},{personId:v,role:u&&u.role==='admin'?'admin':''}),u?u.id:'demo@local',v)}UI.mePid='';render()}
 
 start();
 </script>
