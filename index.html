@@ -1589,13 +1589,13 @@ async function importStockWB(wb){
   for(const r of rows.slice(hi+1)){const p=t(r[C.p]),un=t(r[C.u]);if(!p||!un)continue;R.total++;
     const sub=t(C.s>=0?r[C.s]:'')||p;let id=slug(p+'_'+sub+'_'+un);const n=(seen.get(id)||0)+1;seen.set(id,n);if(n>1)id+='_'+n; // keep every row, even a repeated unit no.
     const u={id,project:p,sub,unit:un,type:t(r[C.t]),bookingDate:parseDate(r[C.bd]),allotDate:parseDate(r[C.ad]),uom:t(r[C.uom])||'Sq. Ft.',sba:num(r[C.sa]),terrace:num(r[C.ta]),carpet:num(r[C.ca]),built:num(r[C.ba]),udi:num(r[C.udi]),
-      status:t(r[C.st])||'—',custCode:t(r[C.cc]),customer:t(r[C.cu]),listed:num(r[C.nl]),msp:num(r[C.nm]),missing:false};
+      status:t(r[C.st])||'—',custCode:t(r[C.cc]),customer:t(r[C.cu]),listed:num(r[C.nl]),missing:false};
     const f=floorOf(un);u.floorKey=f.k;u.floorLabel=f.label;u.floorOrd=f.ord;
     const o=ex.get(id);u.firstSeen=o?o.firstSeen||today:today;u.hist=o?(o.hist||[]).slice(-40):[];
     if(!o){R.added++;u.hist.push({d:today,t:u.status,c:u.customer,n:'First loaded'})}
     else if(o.status!==u.status||o.customer!==u.customer){R.changed++;u.hist.push({d:today,f:o.status,t:u.status,c:u.customer,pc:o.customer})}
     R.status[u.status]=(R.status[u.status]||0)+1;out.push(u)}
-  const ids=new Set(out.map(u=>u.id));const gone=DB.units.filter(u=>!ids.has(u.id)&&!u.missing).map(u=>Object.assign({},u,{missing:true,hist:(u.hist||[]).concat([{d:today,n:'Not in latest stock report'}])}));R.missing=gone.length;
+  const ids=new Set(out.map(u=>u.id));const gone=DB.units.filter(u=>!ids.has(u.id)&&!u.missing).map(u=>Object.assign({},u,{msp:null,missing:true,hist:(u.hist||[]).concat([{d:today,n:'Not in latest stock report'}])}));R.missing=gone.length;
   // cross-check with the summary sheet (sheet 2), when present
   R.check=[];const ws2=wb.Sheets[wb.SheetNames[1]];
   if(ws2){const r2=readRows(ws2);const h2=r2.findIndex(r=>r.some(c=>norm(c)==='project name'));if(h2>=0){const HH=r2[h2].map(norm);const ix=n=>HH.findIndex(h=>h.startsWith(n));const iP=ix('project name'),iS=ix('subproject name'),iT=ix('total no of units'),iSo=ix('no of sold units'),iA=ix('no of available units'),iB=ix('no of blocked units');
@@ -1621,13 +1621,14 @@ let LAST_STOCK=null;
 async function doStockImport(){const f=$('#stFile').files[0];if(!f)return toast('Choose the Excel file first','err');
   try{const wb=await readWorkbook(f);const R=await importStockWB(wb);LAST_STOCK=R;await audit('Stock uploaded',`${f.name}: ${R.total} units, ${R.added} new, ${R.changed} changed, ${R.missing} missing`);toast('Stock loaded: '+R.total+' units');render()}catch(e){console.error(e);toast('Upload failed: '+e.message,'err')}}
 
-function stockFilter(){return UI.st||(UI.st={project:'',sub:'',floor:'',type:'',status:'',unit:'',owner:'',vmin:'',vmax:'',smin:'',smax:'',group:'floor',mine:false})}
+function rateOf(u){return u&&u.sba>0&&u.listed>0?u.listed/u.sba:0}
+function stockFilter(){return UI.st||(UI.st={project:'',sub:'',floor:'',type:'',status:'',unit:'',owner:'',vmin:'',vmax:'',smin:'',smax:'',rmin:'',rmax:'',group:'floor',mine:false})}
 function myProjects(pid,d){d=d||todayISO();return [...new Set(DB.staffing.filter(s=>s.personId===pid&&s.from<=d&&(!s.to||s.to>=d)).map(s=>s.project))]}
 function stockList(){const F=stockFilter();let L=DB.units.filter(u=>!u.missing&&projOK(u.project,u.sub));
   if(F.mine&&ME.personId){const mp=new Set(myProjects(ME.personId).map(norm));L=L.filter(u=>mp.has(norm(u.project))||mp.has(norm(u.sub)))}
   if(F.project)L=L.filter(u=>u.project===F.project);if(F.sub)L=L.filter(u=>u.sub===F.sub);if(F.floor)L=L.filter(u=>u.floorKey===F.floor);if(F.type)L=L.filter(u=>u.type===F.type);if(F.status)L=L.filter(u=>norm(u.status)===norm(F.status));
   if(F.unit)L=L.filter(u=>norm(u.unit).includes(norm(F.unit)));if(F.owner)L=L.filter(u=>norm(u.customer+' '+u.custCode).includes(norm(F.owner)));
-  const vmin=num(F.vmin)*1e5,vmax=num(F.vmax)*1e5;if(F.vmin)L=L.filter(u=>u.listed>=vmin);if(F.vmax)L=L.filter(u=>u.listed<=vmax);if(F.smin)L=L.filter(u=>u.sba>=num(F.smin));if(F.smax)L=L.filter(u=>u.sba<=num(F.smax));
+  const vmin=num(F.vmin)*1e5,vmax=num(F.vmax)*1e5;if(F.vmin)L=L.filter(u=>u.listed>=vmin);if(F.vmax)L=L.filter(u=>u.listed<=vmax);if(F.smin)L=L.filter(u=>u.sba>=num(F.smin));if(F.smax)L=L.filter(u=>u.sba<=num(F.smax));if(F.rmin)L=L.filter(u=>rateOf(u)>=num(F.rmin));if(F.rmax)L=L.filter(u=>rateOf(u)&&rateOf(u)<=num(F.rmax));
   return L}
 function stSet(k,v){const F=stockFilter();F[k]=v;if(k==='project'){F.sub='';F.floor=''}if(k==='sub')F.floor='';render()}
 function rStock(){
@@ -1648,8 +1649,9 @@ function rStock(){
     <label>Unit Type<select onchange="stSet('type',this.value)">${opt(types,F.type,'[Select One]')}</select></label>
     <label>Units Status<select onchange="stSet('status',this.value)">${opt(sts.map(s=>s.name),F.status,'All')}</select></label>
     <label>Group Units By<select onchange="stSet('group',this.value)">${[['floor','Floor No / Street No / Floor Type'],['type','Unit Type'],['status','Units Status'],['none','No grouping']].map(([k,l])=>`<option value="${k}" ${F.group===k?'selected':''}>${l}</option>`).join('')}</select></label>
-    <label>Value Between (₹ lakh)<span class="rng"><input inputmode="decimal" value="${esc(F.vmin)}" onchange="stSet('vmin',this.value)" placeholder="Min"><span>And</span><input inputmode="decimal" value="${esc(F.vmax)}" onchange="stSet('vmax',this.value)" placeholder="Max"></span></label>
+    <label>Net Amount (LSP) Between (₹ lakh)<span class="rng"><input inputmode="decimal" value="${esc(F.vmin)}" onchange="stSet('vmin',this.value)" placeholder="Min"><span>And</span><input inputmode="decimal" value="${esc(F.vmax)}" onchange="stSet('vmax',this.value)" placeholder="Max"></span></label>
     <label>SBA Between (sq ft)<span class="rng"><input inputmode="numeric" value="${esc(F.smin)}" onchange="stSet('smin',this.value)" placeholder="Min"><span>And</span><input inputmode="numeric" value="${esc(F.smax)}" onchange="stSet('smax',this.value)" placeholder="Max"></span></label>
+    <label>Rate per sq ft Between (₹)<span class="rng"><input inputmode="numeric" value="${esc(F.rmin)}" onchange="stSet('rmin',this.value)" placeholder="Min"><span>And</span><input inputmode="numeric" value="${esc(F.rmax)}" onchange="stSet('rmax',this.value)" placeholder="Max"></span></label>
     <label>Unit No.<input value="${esc(F.unit)}" onchange="stSet('unit',this.value)" placeholder="e.g. 507"></label>
     <label>Owner Name<input value="${esc(F.owner)}" onchange="stSet('owner',this.value)" placeholder="Customer name or code"></label>
   </div><div class="row" style="justify-content:center;margin-top:14px">${ME.personId&&myProjects(ME.personId).length?`<label class="small" style="display:flex;gap:6px;align-items:center;margin-right:8px"><input type="checkbox" ${F.mine?'checked':''} onchange="stSet('mine',this.checked)"> Only my projects</label>`:''}
@@ -1660,7 +1662,7 @@ function rStock(){
     ${tile({i:8,t:'t2',l:'Sellable stock value',v:inr(avV),cu:avV,f:'inr',s:`${av.length} units · ${Math.round(avA).toLocaleString('en-IN')} sq ft at listed price`})}</div>`;
   // grid
   const byP={};L.forEach(u=>{const k=u.project+'||'+u.sub;(byP[k]=byP[k]||[]).push(u)});
-  const keys=Object.keys(byP).sort(natCmp);const tileH=u=>{const s=statusInfo(u.status);return `<button type="button" class="ut" style="background:${s.color}" onclick="unitModal('${u.id}')" title="${esc(u.unit)} · ${esc(u.status)}${u.customer?' · '+esc(u.customer):''} · ${inr(u.listed/1e7)}"><span class="un">${esc(u.unit)}</span><span class="ua">${Math.round(u.sba)}</span><span class="ar">↗</span></button>`};
+  const keys=Object.keys(byP).sort(natCmp);const tileH=u=>{const s=statusInfo(u.status);return `<button type="button" class="ut" style="background:${s.color}" onclick="unitModal('${u.id}')" title="${esc(u.unit)} · ${esc(u.status)}${u.customer?' · '+esc(u.customer):''} · ${inr(u.listed/1e7)}${rateOf(u)?' · ₹'+Math.round(rateOf(u)).toLocaleString('en-IN')+'/sq ft':''}"><span class="un">${esc(u.unit)}</span><span class="ua">${Math.round(u.sba)}</span><span class="ar">↗</span></button>`};
   h+=keys.map(k=>{const [p,sub]=k.split('||');const us=byP[k];const g={};
     us.forEach(u=>{const gk=F.group==='type'?(u.type||'—'):F.group==='status'?statusInfo(u.status).name:F.group==='none'?'All units':u.floorKey;const gl=F.group==='floor'?u.floorLabel:gk;(g[gk]=g[gk]||{l:gl,o:F.group==='floor'?u.floorOrd:0,u:[]}).u.push(u)});
     const gs=Object.values(g).sort((a,b)=>b.o-a.o||natCmp(a.l,b.l));
@@ -1676,15 +1678,15 @@ function unitModal(id){const u=DB.units.find(x=>x.id===id);if(!u||!projOK(u.proj
    <div class="modal-body" style="margin-top:0;padding-top:16px"><div class="ud">
     <div class="ud-c"><h4>Basic Information</h4>${row('Project',esc(u.project))}${row('Sub Project',esc(u.sub))}${row('Unit / Apartment No.',`${esc(u.unit)} <a href="#ud-h" style="font-weight:400">View history</a>`)}${row('Fl.No / St.No',esc(u.floorLabel))}${row('Unit Type',esc(u.type||'—'))}${row('UDI',sq(u.udi))}
       ${row('Saleable (Super) Area',sq(u.sba))}${row('Built-up Area',sq(u.built))}${row('Carpet Area',sq(u.carpet))}${row('Terrace Area',sq(u.terrace))}${row('Status',esc(u.status))}</div>
-    <div class="ud-c"><h4>Pricing</h4>${row('Net Amount (Listed)',u.listed?'₹'+Math.round(u.listed).toLocaleString('en-IN'):'—')}${row('Net Amount (MSP)',u.msp?'₹'+Math.round(u.msp).toLocaleString('en-IN'):'—')}${row('Listed rate / sq ft',u.sba&&u.listed?'₹'+Math.round(u.listed/u.sba).toLocaleString('en-IN'):'—')}
+    <div class="ud-c"><h4>Pricing</h4>${row('Net Amount (LSP)',u.listed?'₹'+Math.round(u.listed).toLocaleString('en-IN'):'—')}${row('Unit rate per sq ft',rateOf(u)?'₹'+Math.round(rateOf(u)).toLocaleString('en-IN')+' <span class="mu small">(Net Amount LSP ÷ Saleable area)</span>':'—')}
       <h4>Customer</h4>${row('Customer',esc(u.customer||'—'))}${row('Customer Code',esc(u.custCode||'—'))}${row('Booking Date',u.bookingDate?fmtDate(u.bookingDate):'—')}${row('Allotment Date',u.allotDate?fmtDate(u.allotDate):'—')}
       <h4>Sales credit</h4>${live&&live.stamp&&live.stamp.ok?row('Booked by',esc(live.stamp.names.fls))+row('AGM › GM',esc(live.stamp.names.agm)+' › '+esc(live.stamp.names.gm))+row('Team',esc(live.stamp.team))+row('Booking status',esc(live.status)):`<div class="small mu">${bk.length?'Booking found but not linked to a team yet.':'No booking in the uploaded booking report for this unit.'}</div>`}
       ${bk.filter(b=>b.cancelled).length?`<div class="small mu" style="margin-top:6px">${bk.filter(b=>b.cancelled).length} earlier cancelled booking(s) on this unit.</div>`:''}</div></div>
     <h4 id="ud-h" style="margin:18px 0 8px">History</h4><table class="modal-table"><thead><tr><th class="l">Date</th><th class="l">Change</th><th class="l">Customer</th></tr></thead><tbody>
     ${(u.hist||[]).slice().reverse().map(x=>`<tr><td class="l">${fmtDate(x.d)}</td><td class="l">${x.n?esc(x.n)+(x.t?' · '+esc(x.t):''):`${esc(x.f||'')} → <b>${esc(x.t)}</b>`}</td><td class="l">${esc(x.c||'')}${x.pc&&x.pc!==x.c?` <span class="mu">(was ${esc(x.pc)})</span>`:''}</td></tr>`).join('')||'<tr><td class="l" colspan="3">No changes recorded yet.</td></tr>'}</tbody></table></div>
    <div class="modal-footer"><span class="modal-count">First seen ${fmtDate(u.firstSeen)}</span><button class="btn" onclick="closeModal()">Close</button></div>`,'big')}
-function xStock(){const rows=[['Project','Sub Project','Floor','Unit No','Unit Type','Status','Super Area','Built-up','Carpet','UDI','Customer Code','Customer','Booking Date','Net Amount (Listed)','Net Amount (MSP)']];
-  stockList().sort((a,b)=>natCmp(a.project+a.sub,b.project+b.sub)||b.floorOrd-a.floorOrd||natCmp(a.unit,b.unit)).forEach(u=>rows.push([u.project,u.sub,u.floorLabel,u.unit,u.type,u.status,u.sba,u.built,u.carpet,u.udi,u.custCode,u.customer,u.bookingDate,u.listed,u.msp]));xl('MP_Stock_'+todayISO(),[['Stock',rows]])}
+function xStock(){const rows=[['Project','Sub Project','Floor','Unit No','Unit Type','Status','Super Area','Built-up','Carpet','UDI','Customer Code','Customer','Booking Date','Net Amount (LSP)','Unit rate per sq ft']];
+  stockList().sort((a,b)=>natCmp(a.project+a.sub,b.project+b.sub)||b.floorOrd-a.floorOrd||natCmp(a.unit,b.unit)).forEach(u=>rows.push([u.project,u.sub,u.floorLabel,u.unit,u.type,u.status,u.sba,u.built,u.carpet,u.udi,u.custCode,u.customer,u.bookingDate,u.listed,Math.round(rateOf(u))||'']));xl('MP_Stock_'+todayISO(),[['Stock',rows]])}
 
 /* =========================================================
    USERS (name, mail, mobile, team, manager, role, access)
