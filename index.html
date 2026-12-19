@@ -853,13 +853,13 @@ function renderShell(){
   $('#sbFoot').innerHTML=`<span class="sb-av">${esc(initials(nm))}</span><span class="sb-foot-text"><b>${esc(nm)}</b><small>${esc(rl)}</small></span>`;
   $('#crumbCur').textContent=(NAV.find(n=>n.id===TAB)||{}).label||'Home';
   $('#tbUpload').style.display=canEdit('upload')?'':'none';
-  const al=canSee(['me'])||true?alerts():[];$('#bellBadge').hidden=!al.length;$('#bellBadge').textContent=al.length;
+  const al=alerts();if($('#bellBtn'))$('#bellBtn').style.display=ME.role==='admin'?'':'none';$('#bellBadge').hidden=!al.length;$('#bellBadge').textContent=al.length;
   $('#bellPop').innerHTML=`<div class="pop-lbl">Alerts</div>${al.map(a=>`<div class="alert-i" onclick="closePops();${a.go}">${SVG(IC[a.ic])}<span>${a.t}</span></div>`).join('')||'<div class="small mu" style="padding:6px 4px">Nothing needs your attention.</div>'}`;
   $('#acctBox').innerHTML=DEMO?`<div class="pop-lbl">View the app as</div>${viewAsSelect()}`:`<div class="pop-lbl">Account</div><div class="small mu" style="padding:0 4px 8px">${esc(ME.email)}</div><div class="row"><button class="btn sm" onclick="closePops();pwModal()">${SVG(IC.key)}Change password</button><button class="btn sm" onclick="auth.signOut()">${SVG(IC.logout)}Sign out</button></div>`;
   applyLayout();applyWm();
 }
-function alerts(){const out=[];const M=curMonth();
-  if(isAdmin()){const un=unlinkedCount();if(un)out.push({ic:'link',t:`<b>${un}</b> recent booking(s) not linked to a team`,go:"go('team')"});
+function alerts(){const out=[];const M=curMonth();if(ME.role!=='admin')return out;
+  {const un=unlinkedCount();if(un)out.push({ic:'link',t:`<b>${un}</b> recent booking(s) not linked to a team`,go:"go('team')"});
     if(!DB.units.length)out.push({ic:'building',t:'No stock report uploaded yet',go:"go('upload')"});
     if(!DB.targets.some(t=>t.month===M))out.push({ic:'target',t:`No targets uploaded for <b>${monthLabel(M)}</b>`,go:"UI.tMonth='"+M+"';go('targets')"})}
   const sc=scopeSet(M);const nc=DB.bookings.filter(b=>b.cancelledOn&&b.cancelledOn>=isoOf(new Date(Date.now()-14*864e5))&&!b.hiddenCancel&&bkInScope(b,sc)).length;
