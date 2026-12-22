@@ -511,7 +511,7 @@ html[data-theme="dark"] .rp-tile{border-color:rgba(255,255,255,.2)}
 .sb-logout svg{width:17px;height:17px}.sb-logout:hover{color:#E87B25;border-color:#E87B25}
 @media (max-width:980px){.tb-logout{height:42px;padding:0 12px}.tb-logout span{display:none}}
 
-.tb-user{display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 14px 0 6px;border-radius:14px;border:1px solid var(--line);background:var(--solid);flex:none;max-width:240px}
+.tb-user{cursor:pointer;display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 14px 0 6px;border-radius:14px;border:1px solid var(--line);background:var(--solid);flex:none;max-width:240px}
 .tb-user .sb-av{width:34px;height:34px}.tb-user-t{display:flex;flex-direction:column;line-height:1.2;min-width:0}
 .tb-user-t b{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb-user-t small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:980px){.tb-user{display:none}}
@@ -533,11 +533,11 @@ html[data-theme="dark"] .rp-tile{border-color:rgba(255,255,255,.2)}
     <div class="crumb"><span>MP Sales ERP</span><i>&rsaquo;</i><b id="crumbCur">Home</b></div>
     <label class="tb-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input type="text" id="q" placeholder="Search a section, person, project or customer…" autocomplete="off" oninput="doSearch(this.value)" onfocus="doSearch(this.value)"><div id="sres" hidden></div></label>
     <button type="button" class="tb-btn tb-plus" id="tbUpload" title="Upload reports" aria-label="Upload reports" onclick="go('upload')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button type="button" class="tb-btn tb-appear" id="appearBtn" data-pop title="Appearance" aria-label="Appearance" data-x="ation" onclick="togglePop('appearPop',event)"><span class="wheel"></span></button>
+    
     <button type="button" class="tb-btn" id="themeToggle" title="Switch light / dark" aria-label="Switch between light and dark mode" onclick="toggleTheme()"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg></button>
     <button type="button" class="tb-logout" id="tbLogout" title="Logout" aria-label="Logout" onclick="doLogout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><span>Logout</span></button>
-    <span class="tb-user" id="tbUser"></span>
-    <div class="pop" id="appearPop" hidden>
+    <span class="tb-user" id="tbUser" data-pop role="button" tabindex="0" onclick="togglePop('appearPop',event)"></span>
+    <div class="pop" id="appearPop" hidden style="right:12px">
       <div class="pop-lbl">Appearance</div><div class="seg" data-seg="theme"><button type="button" data-v="dark" onclick="setSeg('theme','dark')">Dark</button><button type="button" data-v="light" onclick="setSeg('theme','light')">Light</button></div>
       <div id="acctBox" style="margin-top:6px"></div>
     </div>
@@ -896,7 +896,7 @@ function renderShell(){
   const nm=ME.personId?pname(ME.personId):(em||(ME.role==='admin'?'Admin':'User'));
   const rlab={admin:'Admin',management:'Management',user:'User'}[ME.role]||ME.role;
   const rl=ME.personId?[((asgAt(ME.personId,todayISO())||{}).role||''),rlab].filter(Boolean).join(' · '):rlab;
-  $('#tbUser').innerHTML=`<span class="sb-av">${esc(initials(nm))}</span><span class="tb-user-t"><b>${esc(nm)}</b><small>${esc(rl)}</small></span>`;$('#tbUser').title=ME.email||nm;
+  $('#tbUser').innerHTML=`<span class="sb-av">${esc(initials(nm))}</span><span class="tb-user-t"><b>${esc(nm)}</b><small>${esc(rl)}</small></span>`;$('#tbUser').title=(ME.email||nm)+' — account & appearance';
   $('#sbFoot').innerHTML=`<span class="sb-av">${esc(initials(nm))}</span><span class="sb-foot-text"><b>${esc(nm)}</b><small>${esc(rl)}</small></span><button type="button" class="sb-logout" title="Logout" aria-label="Logout" onclick="event.stopPropagation();doLogout()">${IC_LOGOUT}</button>`;
   $('#crumbCur').textContent=(NAV.find(n=>n.id===TAB)||{}).label||'Home';
   $('#tbUpload').style.display=ME.role==='admin'?'':'none';
@@ -973,7 +973,7 @@ function rHome(){
   const q=pctOf(T),yV=Math.max(T.tV-T.aV,0),yU=Math.max(T.tU-T.aU,0),pace=paceOf(M);
   const heroCard=(cls,lbl,ic,big,sub,pct,drill)=>`<div class="hero-half ${cls}" onclick="${drill}" role="button" tabindex="0"><div class="hero-top"><div class="lbl">${lbl}</div><span class="hero-chip">${SVG(IC[ic])}</span></div><div class="big num" data-cu="${big}" data-f="inr">${inr(big)}</div><div class="sub2">${sub}</div><div class="hero-bar"><div class="fill" style="width:${Math.max(0,Math.min(100,pct*100))}%"></div></div></div>`;
   let h=pageHead('dash');
-  if(DEMO)h+=`<div class="demo">Demo mode — Firebase is not configured, so data is saved only in this browser. Use the colour wheel at the top to view the app as any person.</div>`;
+  if(DEMO)h+=`<div class="demo">Demo mode — Firebase is not configured, so data is saved only in this browser. Click your name at the top right to view the app as any person.</div>`;
   h+=`<div class="hero-split">${heroCard('avail','Achieved this month','wallet',T.aV,`${T.aU} booking(s) · ${q==null?'no target set':Math.round(q*100)+'% of target'}`,q==null?0:q,"drill('t',0,'ach')")}
     ${heroCard('msp','Target','target',T.tV,`${T.tU} units · ${T.tSV} site visits${M===curMonth()?' · '+Math.round(pace*100)+'% of month gone':''}`,M===curMonth()?pace:1,"drill('t',0,'tgt')")}
     ${heroCard('sold','Yet to achieve','hourglass',yV,`${yU} unit(s)${M===curMonth()?' · '+daysLeft(M)+' day(s) left':''}`,T.tV?yV/T.tV:0,"drill('t',0,'yet')")}</div>`;
