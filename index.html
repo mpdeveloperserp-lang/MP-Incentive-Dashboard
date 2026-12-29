@@ -401,7 +401,7 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--
 .stk-f select,.stk-f input{height:38px;padding:6px 10px}
 .rng{display:flex;align-items:center;gap:6px}.rng input{width:100%}.rng span{font-size:12px;color:var(--muted)}
 .legend{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;margin-top:14px;font-size:12.5px}
-.lg{display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:3px 6px;border-radius:8px}.lg:hover{background:var(--surface-3)}
+.lg{display:inline-flex;align-items:center;gap:6px;cursor:default;padding:3px 6px;border-radius:8px}
 .lg i{width:16px;height:16px;border-radius:3px;border:1px solid rgba(0,0,0,.12)}.lg b{color:var(--muted);font-weight:600}
 .stk-blk{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden;animation:gfade .5s var(--ease) both}
 .stk-hd{display:flex;gap:10px;align-items:center;padding:12px 18px;background:var(--solid-2);border-bottom:1px solid var(--line);font-size:13px;flex-wrap:wrap}
@@ -525,7 +525,38 @@ html[data-theme="dark"] body{background:#16171C}
 html[data-theme="dark"]{--surface:#1F2027;--surface-2:#23242C;--solid:#1F2027;--solid-2:#262731}
 .ikpi:hover,.hero-half:hover,.rp-tile:hover,.ut:hover,.btn:hover{transform:none!important}
 .hero-half:hover::after{content:none}
+.lg.on{background:var(--surface-3);outline:1.5px solid #E87B25;font-weight:600}
 .sync-b{position:fixed;right:16px;bottom:16px;z-index:80;background:#1B1D2A;color:#fff;font-size:12.5px;padding:7px 12px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+
+/* ---------- Team tree ---------- */
+.oc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}
+.oc-search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:0 10px;height:38px;min-width:240px;background:var(--solid)}
+.oc-search svg{width:16px;height:16px;color:var(--muted)}.oc-search input{border:0;outline:0;background:transparent;height:34px;padding:0;flex:1;box-shadow:none}
+.oc-zoom{display:inline-flex;align-items:center;gap:6px;margin-left:6px}
+.oc-wrap{overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:14px;background:var(--surface-2);padding:24px 16px 32px}
+.oc{display:inline-block;min-width:100%;text-align:center}
+.oc ul{display:flex;justify-content:center;margin:0;padding:22px 0 0;position:relative}
+.oc li{list-style:none;position:relative;padding:22px 7px 0;display:flex;flex-direction:column;align-items:center}
+.oc li::before,.oc li::after{content:"";position:absolute;top:0;right:50%;width:50%;height:22px;border-top:1.5px solid #9AA3B2}
+.oc li::after{right:auto;left:50%;border-left:1.5px solid #9AA3B2}
+.oc li:only-child::before,.oc li:only-child::after{display:none}.oc li:only-child{padding-top:0}
+.oc li:first-child::before,.oc li:last-child::after{border:0}
+.oc li:last-child::before{border-right:1.5px solid #9AA3B2;border-radius:0 6px 0 0}
+.oc li:first-child::after{border-radius:6px 0 0 0}
+.oc ul ul::before{content:"";position:absolute;top:0;left:50%;height:22px;border-left:1.5px solid #9AA3B2}
+.oc>ul{padding-top:0}.oc>ul>li::before,.oc>ul>li::after{display:none}.oc>ul>li{padding-top:0}
+.oc-card{position:relative;display:flex;gap:10px;align-items:flex-start;text-align:left;width:220px;min-height:74px;padding:11px 12px 14px;background:var(--solid);border:1px solid var(--line);border-radius:10px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.oc-card:hover{border-color:#E87B25}
+.oc-card.hit{border-color:#E87B25;box-shadow:0 0 0 3px rgba(232,123,37,.25)}
+.oc-av{flex:none;width:36px;height:36px;border-radius:50%;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.oc-t{display:flex;flex-direction:column;min-width:0;line-height:1.35}
+.oc-t b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc-t small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc-mv{font-size:11px;color:#2163A8;margin-top:3px;cursor:pointer}.oc-mv:hover{text-decoration:underline}
+.oc-tg{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;border:0;background:#2B2A8C;color:#fff;font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2}
+.oc-tg:hover{background:#E87B25}
+html[data-theme="dark"] .oc li::before,html[data-theme="dark"] .oc li::after,html[data-theme="dark"] .oc ul ul::before{border-color:#4B5263}
+@media print{.oc-wrap{max-height:none;overflow:visible}.oc-bar{display:none}}
 </style>
 </head>
 <body>
@@ -848,7 +879,6 @@ const NAV=[
   {id:'stock',label:'Stock',icon:'building',dock:1},
   {group:'Planning'},
   {id:'targets',label:'Targets',icon:'target'},
-  {id:'staff',label:'Staffing',icon:'link'},
   {id:'team',label:'Team Structure',icon:'network',badge:'unlinked'},
   {group:'Administration'},
   {id:'users',label:'Employee List',short:'Employees',icon:'usercog'},
@@ -925,8 +955,8 @@ function alerts(){const out=[];const M=curMonth();if(ME.role!=='admin')return ou
 function go(t){closePops();TAB=t;render();const m=$('#main');if(m)m.scrollTop=0}
 let CHARTS=[],CHART_CFG=[];
 function render(){AGG={};_cfg=null;CFG();CHART_CFG=[];CHARTS.forEach(c=>{try{c.destroy()}catch(e){}});CHARTS=[];
-  if(TAB==='reports')TAB='dash';if(access(TAB)==='none'){const f=TABS.find(t=>access(t[0])!=='none');TAB=f?f[0]:'me'}EDITING=canEdit(TAB);renderShell();
-  const f={dash:rHome,me:rMe,perf:rPerf,bookings:rBookings,stock:rStock,targets:rTargets,staff:rStaffPage,team:rTeam,users:rUsers,access:rAccess,masters:rMasters,upload:rUpload,audit:rAudit}[TAB]||rHome;
+  if(TAB==='reports'||TAB==='staff')TAB='dash';if(access(TAB)==='none'){const f=TABS.find(t=>access(t[0])!=='none');TAB=f?f[0]:'me'}EDITING=canEdit(TAB);renderShell();
+  const f={dash:rHome,me:rMe,perf:rPerf,bookings:rBookings,stock:rStock,targets:rTargets,team:rTeam,users:rUsers,access:rAccess,masters:rMasters,upload:rUpload,audit:rAudit}[TAB]||rHome;
   let body=f();if(!['dash','perf','reports','me'].includes(TAB))body=pageHead(TAB)+body;
   $('#app').innerHTML=body;if(!canEdit(TAB))document.querySelectorAll('#app .adm').forEach(e=>e.remove());afterRender()}
 function pageHead(t,extra){const [h,p]=PAGE_INFO[t]||['',''];
@@ -1322,9 +1352,9 @@ function rTeam(){
   const un={};DB.bookings.forEach(b=>{if(b.stamp&&b.stamp.ok)return;const k=b.bookedBy||'(blank)';un[k]=un[k]||{n:0,last:'',reason:b.stamp?b.stamp.reason:''};un[k].n++;if(b.bookingDate>un[k].last)un[k].last=b.bookingDate});
   const unl=Object.entries(un).sort((a,b)=>b[1].last.localeCompare(a[1].last));
   const noAsg=DB.people.filter(p=>!DB.assignments.some(a=>a.personId===p.id));
-  let h=`<div class="card"><div class="row"><h3 style="margin:0">Team structure as on</h3><input type="date" value="${d}" onchange="UI.teamDate=this.value;render()">
+  let h=`<div class="card"><div class="row"><h3 style="margin:0">Team structure as on</h3><input type="date" value="${d}" onchange="UI.teamDate=this.value;render()"><div class="toggle-tabs" style="margin-left:8px"><button type="button" class="toggle-tab ${(UI.ttView||'tree')==='tree'?'active':''}" onclick="UI.ttView='tree';render()">Team tree</button><button type="button" class="toggle-tab ${UI.ttView==='list'?'active':''}" onclick="UI.ttView='list';render()">List</button></div>
     <span style="flex:1"></span><button class="adm btn or" onclick="personModal()">+ Add person</button><button class="adm btn gh" onclick="$('#tmFile').click()">Upload team Excel</button><input type="file" id="tmFile" accept=".xlsx,.xls" style="display:none" onchange="importTeam(this.files[0])"><button class="adm btn gh" onclick="teamTemplate()">Download team template</button></div>
-    <div class="tree" style="margin-top:12px">${roots.length?'<ul>'+roots.map(node).join('')+'</ul>':'<p class="mu">No team set up for this date. Upload the team Excel or add people.</p>'}</div>
+    ${!roots.length?'<p class="mu" style="margin-top:12px">No team set up for this date. Upload the team Excel or add people.</p>':(UI.ttView||'tree')==='tree'?orgChart(roots,kids,d):`<div class="tree" style="margin-top:12px"><ul>${roots.map(node).join('')}</ul></div>`}
     ${noAsg.length?`<p class="warn small adm">People with no team yet: ${noAsg.map(p=>`<a href="#" onclick="moveModal('${p.id}');return false">${esc(p.name)}</a>`).join(', ')}</p>`:''}</div>`;
   h+=`<div class="card adm"><h3>ERP names not linked yet (${unl.length})</h3><p class="small mu">"Booked By" names from the ERP whose bookings aren't credited to a team. Link a name to an existing person (it's saved as an alternate spelling), or add them as a new person and give them a team. Bookings are re-linked automatically.</p>
    <div class="tw" style="max-height:360px"><table><thead><tr><th>ERP "Booked By" name</th><th class="n">Bookings</th><th>Latest booking</th><th>Why</th><th></th></tr></thead><tbody>
@@ -1439,7 +1469,7 @@ function rTargets(){
   const bad=L.filter(t=>(t.person&&!t.personId)||(t.agm&&!t.agmId)||(t.gm&&!t.gmId));
   return `<div class="card"><div class="row"><h3 style="margin:0">Monthly targets</h3><input type="month" value="${M}" onchange="UI.tMonth=this.value;render()">
    <span style="flex:1"></span><button class="adm btn or" onclick="$('#tgFile').click()">Upload target Excel</button><input type="file" id="tgFile" accept=".xlsx,.xls" style="display:none" onchange="importTargets(this.files[0])">
-   <button class="adm btn gh" onclick="targetTemplate()">Download template</button><button class="adm btn gh" onclick="targetModal()">+ Add row</button><button class="adm btn btn-accent" onclick="targetsFromStaffing()">Create rows from Staffing</button><button class="adm btn gh" onclick="loadStarter(false)">Load Dec 2026 team &amp; targets</button><button class="adm btn gh" onclick="loadTeamBTargets(false)">Add Dec 2026 Team B targets</button>${L.length?`<button class="adm btn gh" onclick="copyTargets()">Copy to next month</button><button class="adm btn rd" onclick="clearTargets()">Clear month</button>`:''}</div>
+   <button class="adm btn gh" onclick="targetTemplate()">Download template</button><button class="adm btn gh" onclick="targetModal()">+ Add row</button><button class="adm btn gh" onclick="loadStarter(false)">Load Dec 2026 team &amp; targets</button><button class="adm btn gh" onclick="loadTeamBTargets(false)">Add Dec 2026 Team B targets</button>${L.length?`<button class="adm btn gh" onclick="copyTargets()">Copy to next month</button><button class="adm btn rd" onclick="clearTargets()">Clear month</button>`:''}</div>
    <p class="small mu">One row per salesperson per project. "Based on" decides how achievement % is measured: <b>Amount</b> (₹ Cr booked) or <b>Units</b> (number of bookings). If it's left blank, Amount is used when a value is given, otherwise Units. Leave "Sales Person" empty to set a direct AGM-level target (or GM-level if AGM is also empty); that overrides the sum of their team's rows. Uploading replaces the targets for the months in the file.</p>
    ${bad.length?`<p class="warn adm">${bad.length} row(s) have names that aren't linked to a person. Add them in Team Structure, or fix the name, then click <a href="#" onclick="relinkTargets();return false">Re-check names</a>.</p>`:''}
    <div class="tw"><table><thead><tr><th>Project</th><th>GM</th><th>AGM</th><th>Sales Person</th><th class="n">Site Visits</th><th class="n">Conv %</th><th class="n">Units</th><th class="n">Value ₹Cr</th><th>Based on</th><th></th></tr></thead><tbody>
@@ -1598,10 +1628,10 @@ async function start(){
     if(!urec){$('#gate').innerHTML=`<div class="role-gate-inner"><p class="role-gate-eyebrow">Created by ERP Team Saravanan</p><h1>No access yet</h1><p class="role-gate-sub">${esc(email)} is not set up in MP Sales ERP. Please ask the ERP team to add you.</p><button class="btn btn-accent" onclick="auth.signOut()">Logout</button></div>`;$('#gate').hidden=false;return}
     ME={email,role:urec.role==='admin'?'admin':'user',personId:urec.personId||'',pages:{},scope:'team',projects:['*']};$('#app').innerHTML='<div class="last-updated-badge"><span class="dot"></span>Loading data… (first time on this computer can take a few seconds)</div>';
     const noAccess=()=>{if(ME.role!=='admin'&&!Object.keys(ME.pages||{}).length){$('#gate').innerHTML=`<div class="role-gate-inner"><p class="role-gate-eyebrow">Created by ERP Team Saravanan</p><h1>No access yet</h1><p class="role-gate-sub">${esc(email)} has no application role yet. Please ask the ERP team to map you to a role.</p><button class="btn btn-accent" onclick="auth.signOut()">Logout</button></div>`;$('#gate').hidden=false;return true}return false};
-    let shown=false;try{await Store.init('cache');if(DB.people.length||DB.bookings.length||DB.units.length){_cfg=null;ME=meFromUser(urec,email,urec.personId||'');if(noAccess())return;render();shown=true;syncBadge(true)}}catch(e){}
+    let shown=false;try{await Store.init('cache');freshVis();if(DB.people.length||DB.bookings.length||DB.units.length){_cfg=null;ME=meFromUser(urec,email,urec.personId||'');applyVis(urec);if(noAccess())return;render();shown=true;syncBadge(true)}}catch(e){}
     const sig=()=>COLS.map(c=>c+':'+DB[c].length).join()+JSON.stringify(DB.config)+DB.targets.map(t=>t.at||'').join()+DB.people.map(p=>(p.appRoles||[]).join('.')).join();const before=shown?sig():'';
-    await Store.init();_cfg=null;ME=meFromUser(urec,email,urec.personId||'');await loadStarter(true);await loadTeamBTargets(true);await seedAppRoles();if(ME.role!=='admin')ME=meFromUser(urec,email,urec.personId||'');
-    if(noAccess())return;syncBadge(false);
+    await Store.init();freshVis();_cfg=null;ME=meFromUser(urec,email,urec.personId||'');await loadStarter(true);await loadTeamBTargets(true);await seedAppRoles();if(ME.role!=='admin')ME=meFromUser(urec,email,urec.personId||'');
+    if(noAccess())return;applyVis(urec);syncBadge(false);
     if(!shown||sig()!==before){if(!shown||$('#modal').hidden)render()}
   });
 }
@@ -1610,7 +1640,7 @@ async function login(){try{await auth.signInWithEmailAndPassword($('#lE').value.
 /* =========================================================
    MP SALES ERP — masters, page access, users, stock, staffing, dashboards
    ========================================================= */
-const PAGES=[['dash','Management dashboard'],['me','My dashboard'],['perf','Performance'],['bookings','Bookings'],['stock','Stock'],['targets','Targets'],['staff','Staffing'],['team','Team Structure'],['users','Employee List'],['access','App Roles'],['masters','Masters'],['upload','Upload reports'],['audit','Audit log']];
+const PAGES=[['dash','Management dashboard'],['me','My dashboard'],['perf','Performance'],['bookings','Bookings'],['stock','Stock'],['targets','Targets'],['team','Team Structure'],['users','Employee List'],['access','App Roles'],['masters','Masters'],['upload','Upload reports'],['audit','Audit log']];
 const ALL_EDIT=Object.fromEntries(PAGES.map(p=>[p[0],'edit']));
 const DEF_CFG={
   profiles:{
@@ -1702,48 +1732,53 @@ async function doStockImport(){const f=$('#stFile').files[0];if(!f)return toast(
   try{const wb=await readWorkbook(f);const R=await importStockWB(wb);LAST_STOCK=R;await audit('Stock uploaded',`${f.name}: ${R.total} units, ${R.added} new, ${R.changed} changed, ${R.missing} missing`);toast('Stock loaded: '+R.total+' units');render()}catch(e){console.error(e);toast('Upload failed: '+e.message,'err')}}
 
 function rateOf(u){return u&&u.sba>0&&u.listed>0?u.listed/u.sba:0}
-function stockFilter(){return UI.st||(UI.st={project:'',sub:'',floor:'',type:'',status:'',unit:'',owner:'',vmin:'',vmax:'',smin:'',smax:'',rmin:'',rmax:'',group:'floor',mine:false})}
+function stockFilter(){return UI.st||(UI.st={project:'',sub:'',floor:'',type:'',status:'',unit:'',owner:'',vmin:'',vmax:'',smin:'',smax:'',rmin:'',rmax:'',bfrom:'',bto:'',group:'floor',mine:false})}
 function myProjects(pid,d){d=d||todayISO();return [...new Set(DB.staffing.filter(s=>s.personId===pid&&s.from<=d&&(!s.to||s.to>=d)).map(s=>s.project))]}
-function stockList(){const F=stockFilter();let L=DB.units.filter(u=>!u.missing&&projOK(u.project,u.sub));
-  if(F.mine&&ME.personId){const mp=new Set(myProjects(ME.personId).map(norm));L=L.filter(u=>mp.has(norm(u.project))||mp.has(norm(u.sub)))}
-  if(F.project)L=L.filter(u=>u.project===F.project);if(F.sub)L=L.filter(u=>u.sub===F.sub);if(F.floor)L=L.filter(u=>u.floorKey===F.floor);if(F.type)L=L.filter(u=>u.type===F.type);if(F.status)L=L.filter(u=>norm(u.status)===norm(F.status));
+function stockList(noStatus){const F=stockFilter();let L=DB.units.filter(u=>!u.missing&&projOK(u.project,u.sub));
+  if(false){const mp=new Set(myProjects(ME.personId).map(norm));L=L.filter(u=>mp.has(norm(u.project))||mp.has(norm(u.sub)))}
+  if(F.project)L=L.filter(u=>u.project===F.project);if(F.sub)L=L.filter(u=>u.sub===F.sub);if(F.floor)L=L.filter(u=>u.floorKey===F.floor);if(F.type)L=L.filter(u=>u.type===F.type);if(F.status&&!noStatus)L=L.filter(u=>norm(u.status)===norm(F.status));
   if(F.unit)L=L.filter(u=>norm(u.unit).includes(norm(F.unit)));if(F.owner)L=L.filter(u=>norm(u.customer+' '+u.custCode).includes(norm(F.owner)));
-  const vmin=num(F.vmin)*1e5,vmax=num(F.vmax)*1e5;if(F.vmin)L=L.filter(u=>u.listed>=vmin);if(F.vmax)L=L.filter(u=>u.listed<=vmax);if(F.smin)L=L.filter(u=>u.sba>=num(F.smin));if(F.smax)L=L.filter(u=>u.sba<=num(F.smax));if(F.rmin)L=L.filter(u=>rateOf(u)>=num(F.rmin));if(F.rmax)L=L.filter(u=>rateOf(u)&&rateOf(u)<=num(F.rmax));
+  const vmin=num(F.vmin)*1e5,vmax=num(F.vmax)*1e5;if(F.vmin)L=L.filter(u=>u.listed>=vmin);if(F.vmax)L=L.filter(u=>u.listed<=vmax);if(F.smin)L=L.filter(u=>u.sba>=num(F.smin));if(F.smax)L=L.filter(u=>u.sba<=num(F.smax));if(F.bfrom)L=L.filter(u=>u.bookingDate&&u.bookingDate>=F.bfrom);if(F.bto)L=L.filter(u=>u.bookingDate&&u.bookingDate<=F.bto);if(F.rmin)L=L.filter(u=>rateOf(u)>=num(F.rmin));if(F.rmax)L=L.filter(u=>rateOf(u)&&rateOf(u)<=num(F.rmax));
   return L}
-function stSet(k,v){const F=stockFilter();F[k]=v;if(k==='project'){F.sub='';F.floor=''}if(k==='sub')F.floor='';render()}
+function stockDraft(){const F=stockFilter();if(!UI.std||UI.stdFor!==F){UI.std=Object.assign({},F);UI.stdFor=F}return UI.std}
+function stSet(k,v){const D=stockDraft();D[k]=v;if(k==='project'){D.sub='';D.floor=''}if(k==='sub')D.floor='';if(['project','sub','mine'].includes(k))render();else stHint()}
+function stDirty(){const F=stockFilter(),D=stockDraft();return Object.keys(D).some(k=>k!=='group'&&String(D[k]||'')!==String(F[k]||''))||D.group!==F.group}
+function stHint(){const e=$('#stHint');if(e)e.hidden=!stDirty()}
+function stGenerate(){const D=Object.assign({},stockDraft());UI.st=D;UI.std=Object.assign({},D);UI.stdFor=D;render()}
 function rStock(){
-  const F=stockFilter();const all=DB.units.filter(u=>!u.missing&&projOK(u.project,u.sub));const L=stockList();const sts=CFG().statuses;
+  const F=stockFilter();const D=stockDraft();const all=DB.units.filter(u=>!u.missing&&projOK(u.project,u.sub));const L=stockList();const sts=CFG().statuses.filter(x=>!ME.vis||!ME.vis.st||ME.vis.st.has(norm(x.name)));
   if(!all.length)return `<div class="card empty-state"><h2>No stock loaded yet</h2><p>Upload the IN4 "Sales &amp; Stock Summary Report" to see every unit here.</p>${canEdit('upload')?`<button class="btn btn-accent" onclick="go('upload')">${SVG(IC.upload)}Upload stock report</button>`:''}</div>`;
-  const projs=[...new Set(all.map(u=>u.project))].sort(natCmp);const subs=[...new Set(all.filter(u=>!F.project||u.project===F.project).map(u=>u.sub))].sort(natCmp);
-  const floors={};all.filter(u=>(!F.project||u.project===F.project)&&(!F.sub||u.sub===F.sub)).forEach(u=>floors[u.floorKey]={l:u.floorLabel,o:u.floorOrd});
+  const projs=[...new Set(all.map(u=>u.project))].sort(natCmp);const subs=[...new Set(all.filter(u=>!D.project||u.project===D.project).map(u=>u.sub))].sort(natCmp);
+  const floors={};all.filter(u=>(!D.project||u.project===D.project)&&(!D.sub||u.sub===D.sub)).forEach(u=>floors[u.floorKey]={l:u.floorLabel,o:u.floorOrd});
   const types=[...new Set(all.map(u=>u.type).filter(Boolean))].sort(natCmp);
   const opt=(arr,sel,blank)=>`<option value="">${blank}</option>`+arr.map(x=>`<option ${x===sel?'selected':''} value="${esc(x)}">${esc(x)}</option>`).join('');
-  const cnt={};L.forEach(u=>{const k=statusInfo(u.status).name;cnt[k]=cnt[k]||{n:0,a:0,v:0};cnt[k].n++;cnt[k].a+=u.sba;cnt[k].v+=u.listed});
-  const av=L.filter(u=>statusInfo(u.status).sellable);const avV=av.reduce((s,u)=>s+u.listed,0)/1e7,avA=av.reduce((s,u)=>s+u.sba,0);
-  const hd=L.filter(u=>norm(u.status)==='hold');const hdV=hd.reduce((s,u)=>s+u.listed,0)/1e7,hdA=hd.reduce((s,u)=>s+u.sba,0);
+  const LA=F.status?stockList(true):L;const cnt={};LA.forEach(u=>{const k=statusInfo(u.status).name;cnt[k]=cnt[k]||{n:0,a:0,v:0};cnt[k].n++;cnt[k].a+=u.sba;cnt[k].v+=u.listed});
+  const av=LA.filter(u=>statusInfo(u.status).sellable);const avV=av.reduce((s,u)=>s+u.listed,0)/1e7,avA=av.reduce((s,u)=>s+u.sba,0);
+  const hd=LA.filter(u=>norm(u.status)==='hold');const hdV=hd.reduce((s,u)=>s+u.listed,0)/1e7,hdA=hd.reduce((s,u)=>s+u.sba,0);
   const meta=DB.config.find(x=>x.id==='stockMeta');
-  let h=`${meta?`<div class="last-updated-badge"><span class="dot"></span>Stock as of ${new Date(meta.at).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}<span class="muted-part">— ${meta.total} units from the IN4 Sales &amp; Stock Summary Report${meta.check?` · ${meta.check} project(s) differ from the report's summary sheet`:''}</span></div>`:''}
+  let h=`${meta?`<div class="last-updated-badge"><span class="dot"></span>Stock as of ${new Date(meta.at).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}<span class="muted-part">— ${ME.role==='admin'?meta.total:all.length} units from the IN4 Sales &amp; Stock Summary Report${ME.role==='admin'&&meta.check?` · ${meta.check} project(s) differ from the report's summary sheet`:''}</span></div>`:''}
   <div class="card" style="padding:16px 18px"><div class="stk-f">
-    <label>Project<select onchange="stSet('project',this.value)">${opt(projs,F.project,'[Select One]')}</select></label>
-    <label>Sub Project<select onchange="stSet('sub',this.value)">${opt(subs,F.sub,'[Select one]')}</select></label>
-    <label>Fl.No / St.No<select onchange="stSet('floor',this.value)"><option value="">[Select one]</option>${Object.entries(floors).sort((a,b)=>b[1].o-a[1].o).map(([k,v])=>`<option value="${k}" ${F.floor===k?'selected':''}>${esc(v.l)}</option>`).join('')}</select></label>
-    <label>Unit Type<select onchange="stSet('type',this.value)">${opt(types,F.type,'[Select One]')}</select></label>
-    <label>Units Status<select onchange="stSet('status',this.value)">${opt(sts.map(s=>s.name),F.status,'All')}</select></label>
-    <label>Group Units By<select onchange="stSet('group',this.value)">${[['floor','Floor No / Street No / Floor Type'],['type','Unit Type'],['status','Units Status'],['none','No grouping']].map(([k,l])=>`<option value="${k}" ${F.group===k?'selected':''}>${l}</option>`).join('')}</select></label>
-    <label>Net Amount (LSP) Between (₹ lakh)<span class="rng"><input inputmode="decimal" value="${esc(F.vmin)}" onchange="stSet('vmin',this.value)" placeholder="Min"><span>And</span><input inputmode="decimal" value="${esc(F.vmax)}" onchange="stSet('vmax',this.value)" placeholder="Max"></span></label>
-    <label>SBA Between (sq ft)<span class="rng"><input inputmode="numeric" value="${esc(F.smin)}" onchange="stSet('smin',this.value)" placeholder="Min"><span>And</span><input inputmode="numeric" value="${esc(F.smax)}" onchange="stSet('smax',this.value)" placeholder="Max"></span></label>
-    <label>Rate per sq ft Between (₹)<span class="rng"><input inputmode="numeric" value="${esc(F.rmin)}" onchange="stSet('rmin',this.value)" placeholder="Min"><span>And</span><input inputmode="numeric" value="${esc(F.rmax)}" onchange="stSet('rmax',this.value)" placeholder="Max"></span></label>
-    <label>Unit No.<input value="${esc(F.unit)}" onchange="stSet('unit',this.value)" placeholder="e.g. 507"></label>
-    <label>Owner Name<input value="${esc(F.owner)}" onchange="stSet('owner',this.value)" placeholder="Customer name or code"></label>
-  </div><div class="row" style="justify-content:center;margin-top:14px">${ME.personId&&myProjects(ME.personId).length?`<label class="small" style="display:flex;gap:6px;align-items:center;margin-right:8px"><input type="checkbox" ${F.mine?'checked':''} onchange="stSet('mine',this.checked)"> Only my projects</label>`:''}
-    <button class="btn btn-accent" onclick="render()">Generate</button><button class="btn" onclick="UI.st=null;render()">Reset</button></div>
-  <div class="legend">${sts.map(s=>`<span class="lg" onclick="stSet('status',${jsAttr(F.status===s.name?'':s.name)})" title="Show only ${esc(s.name)}"><i style="background:${s.color}"></i>${esc(s.name)} <b>${(cnt[s.name]||{}).n||0}</b></span>`).join('')}</div></div>`;
-  h+=`<div class="kpi-grid" style="margin-bottom:18px">${tile({l:'Units shown',v:L.length,cu:L.length,f:'int',s:`${Math.round(L.reduce((s,u)=>s+u.sba,0)).toLocaleString('en-IN')} sq ft`})}
-    ${sts.filter(s=>cnt[s.name]).map((s,i)=>tile({i:i+1,t:['t2','t3','t4','t5'][i%4],l:s.name,v:cnt[s.name].n,cu:cnt[s.name].n,f:'int',s:`${Math.round(cnt[s.name].a).toLocaleString('en-IN')} sq ft · ${inr(cnt[s.name].v/1e7)}`,bar:L.length?cnt[s.name].n/L.length:0,drill:`stSet('status',${jsAttr(s.name)})`})).join('')}
-    ${tile({i:8,t:'t2',l:'Sellable stock value (Available + Hold)',v:inr(avV+hdV),cu:avV+hdV,f:'inr',s:`Available ${inr(avV)} · ${av.length} units<br>Hold ${inr(hdV)} · ${hd.length} units<br>${Math.round(avA+hdA).toLocaleString('en-IN')} sq ft at listed price`})}</div>`;
+    <label>Project<select onchange="stSet('project',this.value)">${opt(projs,D.project,'[Select One]')}</select></label>
+    <label>Sub Project<select onchange="stSet('sub',this.value)">${opt(subs,D.sub,'[Select one]')}</select></label>
+    <label>Fl.No / St.No<select onchange="stSet('floor',this.value)"><option value="">[Select one]</option>${Object.entries(floors).sort((a,b)=>b[1].o-a[1].o).map(([k,v])=>`<option value="${k}" ${D.floor===k?'selected':''}>${esc(v.l)}</option>`).join('')}</select></label>
+    <label>Unit Type<select onchange="stSet('type',this.value)">${opt(types,D.type,'[Select One]')}</select></label>
+    <label>Units Status<select onchange="stSet('status',this.value)">${opt(sts.map(s=>s.name),D.status,'All')}</select></label>
+    <label>Group Units By<select onchange="stSet('group',this.value)">${[['floor','Floor No / Street No / Floor Type'],['type','Unit Type'],['status','Units Status'],['none','No grouping']].map(([k,l])=>`<option value="${k}" ${D.group===k?'selected':''}>${l}</option>`).join('')}</select></label>
+    ${canPrice()?`<label>Net Amount (LSP) Between (₹ lakh)<span class="rng"><input inputmode="decimal" value="${esc(D.vmin)}" onchange="stSet('vmin',this.value)" placeholder="Min"><span>And</span><input inputmode="decimal" value="${esc(D.vmax)}" onchange="stSet('vmax',this.value)" placeholder="Max"></span></label>`:''}
+    <label>SBA Between (sq ft)<span class="rng"><input inputmode="numeric" value="${esc(D.smin)}" onchange="stSet('smin',this.value)" placeholder="Min"><span>And</span><input inputmode="numeric" value="${esc(D.smax)}" onchange="stSet('smax',this.value)" placeholder="Max"></span></label>
+    ${canPrice()?`<label>Rate per sq ft Between (₹)<span class="rng"><input inputmode="numeric" value="${esc(D.rmin)}" onchange="stSet('rmin',this.value)" placeholder="Min"><span>And</span><input inputmode="numeric" value="${esc(D.rmax)}" onchange="stSet('rmax',this.value)" placeholder="Max"></span></label>`:''}
+    <label>Booking Date Between<span class="rng"><input type="date" value="${esc(D.bfrom||'')}" onchange="stSet('bfrom',this.value)"><span>And</span><input type="date" value="${esc(D.bto||'')}" onchange="stSet('bto',this.value)"></span></label>
+    <label>Unit No.<input value="${esc(D.unit)}" onchange="stSet('unit',this.value)" placeholder="e.g. 507"></label>
+    ${canCust()?`<label>Owner Name<input value="${esc(D.owner)}" onchange="stSet('owner',this.value)" placeholder="Customer name or code"></label>`:''}
+  </div><div class="row" style="justify-content:center;margin-top:14px">
+    <button class="btn btn-accent" onclick="stGenerate()">Generate</button><button class="btn" onclick="UI.st=null;UI.std=null;render()">Reset</button><span class="small" id="stHint" style="color:#C2410C" ${stDirty()?'':'hidden'}>Filters changed — press Generate to see the result</span></div>
+  <div class="legend">${sts.map(s=>`<span class="lg ${F.status===s.name?'on':''}"><i style="background:${s.color}"></i>${esc(s.name)} <b>${(cnt[s.name]||{}).n||0}</b></span>`).join('')}</div></div>`;
+  h+=`<div class="kpi-grid" style="margin-bottom:18px">${tile({l:F.status?'Units shown · '+F.status:'Units shown',v:L.length,cu:L.length,f:'int',s:`${Math.round(L.reduce((s,u)=>s+u.sba,0)).toLocaleString('en-IN')} sq ft${F.status?' · of '+LA.length+' units':''}`})}
+    ${sts.filter(s=>cnt[s.name]).map((s,i)=>tile({i:i+1,t:['t2','t3','t4','t5'][i%4],l:s.name,v:cnt[s.name].n,cu:cnt[s.name].n,f:'int',s:`${Math.round(cnt[s.name].a).toLocaleString('en-IN')} sq ft${canPrice()?' · '+inr(cnt[s.name].v/1e7):''}`,bar:LA.length?cnt[s.name].n/LA.length:0})).join('')}
+    ${canPrice()?tile({i:8,t:'t2',l:'Sellable stock value (Available + Hold)',v:inr(avV+hdV),cu:avV+hdV,f:'inr',s:`Available ${inr(avV)} · ${av.length} units<br>Hold ${inr(hdV)} · ${hd.length} units<br>${Math.round(avA+hdA).toLocaleString('en-IN')} sq ft at listed price`}):''}</div>`;
   // grid
   const byP={};L.forEach(u=>{const k=u.project+'||'+u.sub;(byP[k]=byP[k]||[]).push(u)});
-  const keys=Object.keys(byP).sort(natCmp);const tileH=u=>{const s=statusInfo(u.status);return `<button type="button" class="ut" style="background:${s.color}" onclick="unitModal('${u.id}')" title="${esc(u.unit)} · ${esc(u.status)}${u.customer?' · '+esc(u.customer):''} · ${inr(u.listed/1e7)}${rateOf(u)?' · ₹'+Math.round(rateOf(u)).toLocaleString('en-IN')+'/sq ft':''}"><span class="un">${esc(u.unit)}</span><span class="ua">${Math.round(u.sba)}</span><span class="ar">↗</span></button>`};
+  const keys=Object.keys(byP).sort(natCmp);const tileH=u=>{const s=statusInfo(u.status);return `<button type="button" class="ut" style="background:${s.color}" onclick="unitModal('${u.id}')" title="${esc(u.unit)} · ${esc(u.status)}${u.customer?' · '+esc(u.customer):''}${canPrice()?' · '+inr(u.listed/1e7)+(rateOf(u)?' · ₹'+Math.round(rateOf(u)).toLocaleString('en-IN')+'/sq ft':''):''}"><span class="un">${esc(u.unit)}</span><span class="ua">${Math.round(u.sba)}</span><span class="ar">↗</span></button>`};
   h+=keys.map(k=>{const [p,sub]=k.split('||');const us=byP[k];const g={};
     us.forEach(u=>{const gk=F.group==='type'?(u.type||'—'):F.group==='status'?statusInfo(u.status).name:F.group==='none'?'All units':u.floorKey;const gl=F.group==='floor'?u.floorLabel:gk;(g[gk]=g[gk]||{l:gl,o:F.group==='floor'?u.floorOrd:0,u:[]}).u.push(u)});
     const gs=Object.values(g).sort((a,b)=>b.o-a.o||natCmp(a.l,b.l));
@@ -1759,8 +1794,8 @@ function unitModal(id){const u=DB.units.find(x=>x.id===id);if(!u||!projOK(u.proj
    <div class="modal-body" style="margin-top:0;padding-top:16px"><div class="ud">
     <div class="ud-c"><h4>Basic Information</h4>${row('Project',esc(u.project))}${row('Sub Project',esc(u.sub))}${row('Unit / Apartment No.',`${esc(u.unit)} <a href="#ud-h" style="font-weight:400">View history</a>`)}${row('Fl.No / St.No',esc(u.floorLabel))}${row('Unit Type',esc(u.type||'—'))}${row('UDI',sq(u.udi))}
       ${row('Saleable (Super) Area',sq(u.sba))}${row('Built-up Area',sq(u.built))}${row('Carpet Area',sq(u.carpet))}${row('Terrace Area',sq(u.terrace))}${row('Status',esc(u.status))}</div>
-    <div class="ud-c"><h4>Pricing</h4>${row('Net Amount (LSP)',u.listed?'₹'+Math.round(u.listed).toLocaleString('en-IN'):'—')}${row('Unit rate per sq ft',rateOf(u)?'₹'+Math.round(rateOf(u)).toLocaleString('en-IN')+'':'—')}
-      <h4>Customer</h4>${row('Customer',esc(u.customer||'—'))}${row('Customer Code',esc(u.custCode||'—'))}${row('Booking Date',u.bookingDate?fmtDate(u.bookingDate):'—')}${row('Allotment Date',u.allotDate?fmtDate(u.allotDate):'—')}
+    <div class="ud-c">${canPrice()?`<h4>Pricing</h4>${row('Net Amount (LSP)',u.listed?'₹'+Math.round(u.listed).toLocaleString('en-IN'):'—')}${row('Unit rate per sq ft',rateOf(u)?'₹'+Math.round(rateOf(u)).toLocaleString('en-IN')+'':'—')}`:''}
+      <h4>${canCust()?'Customer':'Booking'}</h4>${canCust()?row('Customer',esc(u.customer||'—'))+row('Customer Code',esc(u.custCode||'—')):''}${row('Booking Date',u.bookingDate?fmtDate(u.bookingDate):'—')}${row('Allotment Date',u.allotDate?fmtDate(u.allotDate):'—')}
       <h4>Sales credit</h4>${live&&live.stamp&&live.stamp.ok?row('Booked by',esc(live.stamp.names.fls))+row('AGM › GM',esc(live.stamp.names.agm)+' › '+esc(live.stamp.names.gm))+row('Team',esc(live.stamp.team))+row('Booking status',esc(live.status)):`<div class="small mu">${bk.length?'Booking found but not linked to a team yet.':'No booking in the uploaded booking report for this unit.'}</div>`}
       ${bk.filter(b=>b.cancelled).length?`<div class="small mu" style="margin-top:6px">${bk.filter(b=>b.cancelled).length} earlier cancelled booking(s) on this unit.</div>`:''}</div></div>
     <h4 id="ud-h" style="margin:18px 0 8px">History</h4><table class="modal-table"><thead><tr><th class="l">Date</th><th class="l">Change</th><th class="l">Customer</th></tr></thead><tbody>
@@ -1779,13 +1814,13 @@ async function delUser(id){if(!confirm('Remove access for '+id+'?'))return;await
 /* =========================================================
    MASTERS & CONFIGURATION
    ========================================================= */
-function rMasters(){const T=UI.mt||'desig';const ed=canEdit('masters');const tabs=[['desig','Sales hierarchy'],['projects','Projects'],['status','Unit status'],['teams','Teams'],['rules','Booking rules'],['floors','Floor naming'],['staffroles','Staffing roles']];
+function rMasters(){const T=UI.mt||'desig';const ed=canEdit('masters');const tabs=[['desig','Sales hierarchy'],['projects','Projects'],['status','Unit status'],['teams','Teams'],['rules','Booking rules'],['floors','Floor naming']];
   let h=`<div class="toggle-tabs" style="margin-bottom:16px;flex-wrap:wrap">${tabs.map(([k,l])=>`<button type="button" class="toggle-tab ${T===k?'active':''}" onclick="UI.mt='${k}';render()">${l}</button>`).join('')}</div>`;const c=CFG();
   if(T==='projects'){const P={};DB.units.filter(u=>!u.missing).forEach(u=>{const x=P[u.project]=P[u.project]||{subs:new Set(),u:0,a:0,s:0,b:0};x.subs.add(u.sub);x.u++;if(statusInfo(u.status).sellable)x.a++;if(norm(u.status)==='sold')x.s++});
     DB.bookings.forEach(b=>{const x=P[b.project]=P[b.project]||{subs:new Set(),u:0,a:0,s:0,b:0};x.b++});
-    h+=`<div class="card"><h3>Projects</h3><p class="small mu" style="margin-top:-6px">ERP projects from the stock and booking reports. "Target project" groups ERP projects the way the target sheet names them (e.g. Kundrathur = Green Bay + Petals…).</p><div class="tw"><table class="stack"><thead><tr><th>ERP project</th><th>Sub projects</th><th class="n">Units</th><th class="n">Sold</th><th class="n">Available</th><th class="n">Bookings</th><th>Target project</th><th>Staffed employees</th></tr></thead><tbody>
+    h+=`<div class="card"><h3>Projects</h3><p class="small mu" style="margin-top:-6px">ERP projects from the stock and booking reports. "Target project" groups ERP projects the way the target sheet names them (e.g. Kundrathur = Green Bay + Petals…).</p><div class="tw"><table class="stack"><thead><tr><th>ERP project</th><th>Sub projects</th><th class="n">Units</th><th class="n">Sold</th><th class="n">Available</th><th class="n">Bookings</th><th>Target project</th></tr></thead><tbody>
     ${Object.entries(P).sort((a,b)=>natCmp(a[0],b[0])).map(([p,x])=>`<tr><td><b>${esc(p)}</b></td><td class="small">${[...x.subs].filter(s=>s!==p).slice(0,4).map(esc).join(', ')}${x.subs.size>5?' …':''}</td><td class="n">${x.u}</td><td class="n">${x.s}</td><td class="n">${x.a}</td><td class="n">${x.b}</td>
-      <td>${ed?`<input list="grpDL2" value="${esc(groupOfProject(p)||'')}" placeholder="—" onchange="setGroup(${jsAttr(p)},this.value)" style="min-width:170px">`:esc(groupOfProject(p)||'—')}</td><td class="small">${DB.staffing.filter(s=>s.project===p&&(!s.to||s.to>=todayISO())).length||'<span class="warn">none</span>'} ${ed?`<button class="btn sm" onclick="UI.stTab='bulk';UI.bs={roles:[],projects:[${jsAttr(p)}],entity:'project',q:'',go:true};go('staff')">Staff</button>`:''}</td></tr>`).join('')}</tbody></table></div><datalist id="grpDL2">${DB.groups.map(g=>`<option>${esc(g.name)}</option>`).join('')}</datalist></div>`}
+      <td>${ed?`<input list="grpDL2" value="${esc(groupOfProject(p)||'')}" placeholder="—" onchange="setGroup(${jsAttr(p)},this.value)" style="min-width:170px">`:esc(groupOfProject(p)||'—')}</td></td></tr>`).join('')}</tbody></table></div><datalist id="grpDL2">${DB.groups.map(g=>`<option>${esc(g.name)}</option>`).join('')}</datalist></div>`}
   if(T==='status')h+=`<div class="card"><h3>Unit status &amp; colours</h3><p class="small mu" style="margin-top:-6px">Same legend as IN4 Saleable Stock. "Sellable" counts towards available stock.</p><table><thead><tr><th>Status (as in IN4)</th><th>Colour</th><th>Sellable</th><th class="n">Units now</th>${ed?'<th></th>':''}</tr></thead><tbody>
     ${c.statuses.map((s,i)=>`<tr><td>${ed?`<input value="${esc(s.name)}" onchange="mEdit('statuses',${i},'name',this.value)">`:esc(s.name)}</td><td>${ed?`<input type="color" value="${s.color}" onchange="mEdit('statuses',${i},'color',this.value)" style="width:60px;padding:2px;height:36px">`:''}<span class="ust" style="background:${s.color};margin-left:6px">${esc(s.name)}</span></td><td>${ed?`<input type="checkbox" ${s.sellable?'checked':''} onchange="mEdit('statuses',${i},'sellable',this.checked)">`:(s.sellable?'Yes':'No')}</td><td class="n">${DB.units.filter(u=>!u.missing&&norm(u.status)===norm(s.name)).length}</td>${ed?`<td><button class="btn sm" onclick="mDel('statuses',${i})">✕</button></td>`:''}</tr>`).join('')}</tbody></table>${ed?`<button class="btn sm" style="margin-top:10px" onclick="mAdd('statuses',{name:'New status',color:'#dddddd',sellable:false})">${SVG(IC.plus)}Add status</button>`:''}</div>`;
   if(T==='desig')h+=`<div class="card"><h3>Sales hierarchy roles</h3><p class="small mu" style="margin-top:-6px">Roles used in the sales reporting line (FLS, AGM, GM…). The level decides how bookings roll up for targets: 5 = salesperson, 4 = AGM level, 3 = GM level, 2 = team head, 1 = top. Page access comes from App Roles, not from these.</p><table><thead><tr><th>Role</th><th>Level</th><th>Description</th><th class="n">People now</th>${ed?'<th></th>':''}</tr></thead><tbody>
@@ -1891,11 +1926,6 @@ function rMe(){const M=UI.month;const sc=scopeSet(M);
   const flat=[];const walk=(k,dp)=>{const n=N[k];flat.push({n,k,dp});if(n.level<3)n.kids.forEach(c=>walk(c,dp+1))};kids.forEach(k=>walk(k,0));
   if(flat.length>1||(flat.length===1&&flat[0].n.id!==pid))h+=secTitle('My team',true)+`<div class="table-card"><div class="tw" style="max-height:none;border:0"><table class="stack"><thead><tr><th>Name</th><th>Role</th><th class="n">Target ₹ Cr</th><th class="n">Achieved ₹ Cr</th><th class="n">Bookings</th><th style="min-width:140px">Achievement</th></tr></thead><tbody>
     ${flat.map(({n,k,dp})=>`<tr class="${n.level<3?'l2':''}" style="cursor:pointer" onclick="drill('n',${KI[k]},'ach')"><td style="padding-left:${10+dp*16}px">${esc(pname(n.id))}</td><td>${esc((asgAt(n.id,monthEnd(M))||{}).role||'')}</td><td class="n">${f2(n.tV)}</td><td class="n">${f2(n.aV)}</td><td class="n">${n.aU}</td><td>${barCell(n.aV,n.tV)}</td></tr>`).join('')}</tbody></table></div></div>`;
-  // my projects with live stock
-  const mp=myProjects(pid);
-  h+=secTitle('My projects',true)+(mp.length?`<div class="kpi-grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${mp.map((p,i)=>{const us=DB.units.filter(u=>u.project===p&&!u.missing);const av=us.filter(u=>statusInfo(u.status).sellable);const sold=us.filter(u=>norm(u.status)==='sold').length;
-    return `<div class="ikpi ${['','t2','t3','t4'][i%4]}" data-drill onclick="UI.st=null;stockFilter().project=${jsAttr(p)};go('stock')" role="button" tabindex="0"><div class="lbl">${esc(p)}</div><div class="val">${av.length} <span style="font-size:13px;font-weight:600" class="mu">available</span></div>
-     <div class="sub">${us.length} units · ${sold} sold · ${inr(av.reduce((s,u)=>s+u.listed,0)/1e7)} to sell</div><div class="mini"><i class="ok" style="width:${us.length?sold/us.length*100:0}%"></i></div><div class="small mu" style="margin-top:6px">${(DB.staffing.find(s=>s.project===p&&s.personId===pid&&(!s.to||s.to>=todayISO()))||{}).role||''} · ${us.length?Math.round(sold/us.length*100):0}% sold</div></div>`}).join('')}</div>`:`<div class="card small mu">No projects assigned yet${canEdit('staff')?` — <a href="#" onclick="go('staff');return false">assign in Staffing</a>`:''}.</div>`);
   // my bookings
   const bks=[];keys.forEach(k=>{const w=x=>{bks.push(...N[x].bkl);N[x].kids.forEach(w)};w(k)});bks.sort((x,y)=>y.bookingDate.localeCompare(x.bookingDate));
   h+=secTitle(`Bookings in ${monthLabel(M)}`,true)+`<div class="table-card"><div class="tw" style="max-height:420px;border:0"><table class="stack"><thead><tr><th>Date</th><th>Project</th><th>Unit</th><th>Customer</th><th>Booked by</th><th>Status</th><th class="n">₹ Cr</th></tr></thead><tbody>
@@ -1964,7 +1994,7 @@ function meFromUser(u,email,pid){const e=effAccess(u);return {email,role:e.admin
 function access(page){if(ME.role==='admin')return 'edit';return (ME.pages||{})[page]||'none'}
 function profileOfPerson(pid){const u=userOf(pid);return effAccess(u||{personId:pid}).admin?'admin':'custom'}
 function staffedFor(pid,d){d=d||todayISO();return DB.staffing.filter(s=>s.personId===pid&&s.from<=d&&(!s.to||s.to>=d))}
-function projOK(p,sub){if(ME.role==='admin'||ME.allProj)return true;const k=norm(p),ks=norm(sub||'');
+function projOK(p,sub){return true;if(ME.role==='admin'||ME.allProj)return true;const k=norm(p),ks=norm(sub||'');
   if((ME.named||[]).some(x=>norm(x)===k))return true;
   return staffedFor(ME.personId).some(s=>norm(s.project)===k&&(!s.sub||!ks||norm(s.sub)===ks))}
 function projectsOfU(u){const e=effAccess(u);if(e.allProj)return ['*'];return [...new Set(e.named.concat(u&&u.personId?staffedFor(u.personId).map(s=>s.project+(s.sub?' › '+s.sub:'')):[]))]}
@@ -2015,7 +2045,7 @@ function rUsers(){const d=todayISO();const q=norm(UI.uq||''),co=UI.eco||'',az=UI
 function roleChecks(sel){return `<div class="cklist" id="fRoles" style="max-height:180px">${DB.approles.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(r=>`<label><input type="checkbox" value="${r.id}" ${(sel||[]).includes(r.id)?'checked':''}> <b>${esc(r.name)}</b> <span class="small mu">${esc(r.desc||'')}</span></label>`).join('')||'<span class="small mu">No app roles yet — create them in App Roles.</span>'}</div>`}
 function userForm(id){const p=id?personById(id):{name:'',shortName:'',email:'',mobile:'',aliases:[],active:true,appRoles:[]};const a=id?asgAt(id,todayISO()):null;const u=id?userOf(id):null;const ds=CFG().designations.slice().sort((x,y)=>x.level-y.level);
   const st=id?staffedFor(id):[];
-  openModal(`<div class="modal-header"><div><h3>${id?esc(p.name):'Add employee'}</h3><div class="modal-sub">Employee details, application roles, project staffing and sales reporting line</div></div><button type="button" class="modal-close" onclick="closeModal()">×</button></div><div class="modal-body" style="margin-top:0;padding-top:14px">
+  openModal(`<div class="modal-header"><div><h3>${id?esc(p.name):'Add employee'}</h3><div class="modal-sub">Employee details, application roles and sales reporting line</div></div><button type="button" class="modal-close" onclick="closeModal()">×</button></div><div class="modal-body" style="margin-top:0;padding-top:14px">
    <h4 style="margin-top:0">Employee</h4><div class="grid3">
    <label class="f">Code<input id="fC" value="${esc(p.code||'')}"></label><label class="f">Employee name (as in ERP "Booked By") *<input id="fN" value="${esc(p.name)}"></label><label class="f">Short name<input id="fS" value="${esc(p.shortName||'')}"></label>
    <label class="f">Group (department)<input id="fG" list="grDL" value="${esc(p.group||'')}"><datalist id="grDL">${groups().map(g=>`<option>${esc(g)}</option>`).join('')}</datalist></label>
@@ -2026,8 +2056,6 @@ function userForm(id){const p=id?personById(id):{name:'',shortName:'',email:'',m
    <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="fX" ${p.active!==false?'checked':''}> Active</label>
    <h4>Application roles <span class="small mu" style="font-weight:400">— decide which pages this employee sees</span></h4>${roleChecks(p.appRoles)}
    <details style="margin-top:8px" ${u&&u.pages&&Object.keys(u.pages).length?'open':''}><summary class="small" style="cursor:pointer">Extra pages for this employee only (on top of the roles)</summary>${pageGrid(u&&u.pages)}</details>
-   <h4>Projects</h4><label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="fAP" ${u&&(u.projects||[]).includes('*')?'checked':''}> All projects for this employee</label>
-   <div class="small mu">Otherwise projects come from the employee's roles ("All projects" roles) or from <b>Staffing</b>. Staffed now: ${st.map(s=>`<span class="chip">${esc(s.project)}${s.sub?' › '+esc(s.sub):''}</span>`).join(' ')||'none'}${id&&canEdit('staff')?` · <a href="#" onclick="closeModal();UI.stTab='bulk';UI.bs={roles:[],projects:[],entity:'project',q:${jsAttr(p.name)},go:true};go('staff');return false">Staff to projects →</a>`:''}</div>
    <details style="margin-top:14px" ${a?'open':''}><summary style="cursor:pointer"><b>Sales reporting line</b> <span class="small mu">(only for the sales team — used for targets and incentive roll-up)</span></summary><div class="grid2" style="margin-top:8px">
    <label class="f">Sales role<select id="fR"><option value="">— not in sales team —</option>${ds.map(x=>`<option ${a&&a.role===x.name?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
    <label class="f">Team<input id="fT" list="tmDL" value="${esc(a?a.team:'')}"><datalist id="tmDL">${[...new Set(teamsList().concat(CFG().teams.map(t=>t.name)))].map(t=>`<option>${esc(t)}</option>`).join('')}</datalist></label>
@@ -2050,25 +2078,25 @@ async function saveUserForm(id){
   await Store.put('people',p);
   if(role){const cur=asgAt(p.id,from);if(!cur||cur.role!==role||cur.reportsTo!==rep||(cur.team||'')!==team){await moveAssignment(p.id,role,rep,team,from,'Employee screen');await audit('Team change',`${p.name}: ${role} under ${pname(rep)||'—'}, ${team||'no team'}, from ${from}`)}}
   const oldU=userOf(p.id);if(oldU&&oldU.id!==email)await Store.del('users',oldU.id);
-  if(email){const extra=readGrid($('details .pg-grid')?$('details .pg-grid').parentNode:null);const R=rolesOfPerson(p.id);const ap=$('#fAP').checked;
-    if(R.length||Object.keys(extra).length||ap||oldU){const nu=Object.assign({},oldU||{},{id:email,personId:p.id,pages:extra,projects:ap?['*']:[],scope:'',profile:''});nu.role=R.some(r=>r.admin)?'admin':(effAccess(Object.assign({},nu,{role:''})).scope==='all'?'management':'user');await Store.put('users',nu)}
+  if(email){const extra=readGrid($('details .pg-grid')?$('details .pg-grid').parentNode:null);const R=rolesOfPerson(p.id);const ap=false;
+    if(R.length||Object.keys(extra).length||ap||oldU){const nu=Object.assign({},oldU||{},{id:email,personId:p.id,pages:extra,projects:['*'],scope:'',profile:''});nu.role=R.some(r=>r.admin)?'admin':(effAccess(Object.assign({},nu,{role:''})).scope==='all'?'management':'user');await Store.put('users',nu)}
     if(pw){try{await createLogin(email,pw)}catch(e){if(e.code==='auth/email-already-in-use')toast('Saved. This mail ID already has a password — use "Forgot password" on the sign-in page to change it.');else toast('Saved, but the login could not be created: '+e.message,'err')}}}
   await audit(id?'Employee edited':'Employee added',`${p.name}${code?' ('+code+')':''}${email?' · '+email:''} · roles: ${rolesOfPerson(p.id).map(r=>r.name).join(', ')||'none'}`);
   const n=await relinkFor();closeModal();toast('Saved'+(n?` · ${n} booking(s) linked`:''));render()}
 function loginForm(email){const u=email?DB.users.find(x=>x.id===email):{id:'',appRoles:[]};
   openModal(`<div class="modal-header"><div><h3>${email?'Edit login':'Add login'}</h3><div class="modal-sub">A login that is not in the employee list</div></div><button type="button" class="modal-close" onclick="closeModal()">×</button></div><div class="modal-body" style="margin-top:0;padding-top:14px">
    <div class="grid2"><label class="f">Mail ID<input id="lgE" value="${esc(u.id)}" ${email?'disabled':''}></label>${DEMO||email?'':`<label class="f">Password (min 6)<input id="lgW" type="text"></label>`}</div>
-   <h4>Application roles</h4>${roleChecks(u.appRoles)}<label class="f" style="flex-direction:row;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="fAP" ${(u.projects||[]).includes('*')?'checked':''}> All projects</label></div>
+   <h4>Application roles</h4>${roleChecks(u.appRoles)}</div>
    <div class="modal-footer">${email?`<button class="btn rd" onclick="delUser(${jsAttr(email)})">Remove access</button>`:'<span></span>'}<div class="row"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveLogin(${jsAttr(email||'')})">Submit</button></div></div>`,'big')}
 async function saveLogin(email){const e=(email||$('#lgE').value).trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return toast('Enter a valid mail ID','err');
   const ar=[...document.querySelectorAll('#fRoles input:checked')].map(i=>i.value);if(!ar.length)return toast('Tick at least one application role','err');
-  const nu=Object.assign({},DB.users.find(x=>x.id===e)||{},{id:e,personId:'',appRoles:ar,projects:$('#fAP').checked?['*']:[],pages:{},scope:'',profile:''});nu.role=ar.map(roleById).some(r=>r&&r.admin)?'admin':(effAccess(Object.assign({},nu,{role:''})).scope==='all'?'management':'user');
+  const nu=Object.assign({},DB.users.find(x=>x.id===e)||{},{id:e,personId:'',appRoles:ar,projects:['*'],pages:{},scope:'',profile:''});nu.role=ar.map(roleById).some(r=>r&&r.admin)?'admin':(effAccess(Object.assign({},nu,{role:''})).scope==='all'?'management':'user');
   await Store.put('users',nu);const pw=$('#lgW')?$('#lgW').value:'';if(pw)try{await createLogin(e,pw)}catch(x){if(x.code!=='auth/email-already-in-use')toast(x.message,'err')}
   await audit('Login saved',e);closeModal();toast('Saved');render()}
-async function usersTemplate(){await ensureXLSX();const rows=[['Code','Employee Name','Group','Designation','Company','Email','Contact No','App Roles','Sales Role','Team','Manager','Effective From (YYYY-MM-DD)','All Projects (Yes/No)','Other ERP spellings']];const d=todayISO();
-  DB.people.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{const a=asgAt(p.id,d);const u=userOf(p.id);rows.push([p.code||'',p.name,p.group||'',p.designation||'',p.company||'',p.email||'',p.mobile||'',rolesOfPerson(p.id).map(r=>r.name).join('; '),a?a.role:'',a?a.team:'',a?pname(a.reportsTo):'',a?a.from:'',u&&(u.projects||[]).includes('*')?'Yes':'',(p.aliases||[]).join(', ')])});
-  if(rows.length===1)rows.push(['251','Venkatesan A','Sales','Assistant Manager','MP Developers','venkat@mpdevelopers.com','9876543210','Sales Executive','FLS','Team A','Ravi Shankar T S','2026-12-01','','']);
-  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:8},{wch:28},{wch:14},{wch:22},{wch:18},{wch:30},{wch:13},{wch:22},{wch:10},{wch:10},{wch:24},{wch:14},{wch:10},{wch:20}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Employees');
+async function usersTemplate(){await ensureXLSX();const rows=[['Code','Employee Name','Group','Designation','Company','Email','Contact No','App Roles','Sales Role','Team','Manager','Effective From (YYYY-MM-DD)','Other ERP spellings']];const d=todayISO();
+  DB.people.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{const a=asgAt(p.id,d);const u=userOf(p.id);rows.push([p.code||'',p.name,p.group||'',p.designation||'',p.company||'',p.email||'',p.mobile||'',rolesOfPerson(p.id).map(r=>r.name).join('; '),a?a.role:'',a?a.team:'',a?pname(a.reportsTo):'',a?a.from:'',(p.aliases||[]).join(', ')])});
+  if(rows.length===1)rows.push(['251','Venkatesan A','Sales','Assistant Manager','MP Developers','venkat@mpdevelopers.com','9876543210','Sales Executive','FLS','Team A','Ravi Shankar T S','2026-12-01','']);
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:8},{wch:28},{wch:14},{wch:22},{wch:18},{wch:30},{wch:13},{wch:22},{wch:10},{wch:10},{wch:24},{wch:14},{wch:20}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Employees');
   const r=[['App Role','Description']];DB.approles.forEach(x=>r.push([x.name,x.desc||'']));XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r),'App Roles');
   const s=[['Sales Role','Level']];CFG().designations.forEach(x=>s.push([x.name,x.level]));XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s),'Sales Roles');XLSX.writeFile(wb,'MP_ERP_Employees.xlsx')}
 async function importUsers(file){if(!file)return;try{
@@ -2102,18 +2130,23 @@ function rAccess(){if(UI.arEdit)return roleEditor(UI.arEdit);const ed=canEdit('a
   const cnt=id=>DB.people.filter(p=>(p.appRoles||[]).includes(id)).length+DB.users.filter(u=>!u.personId&&(u.appRoles||[]).includes(id)).length;
   return `<div class="filter-bar"><div class="filter-field"><label>Application role</label><input value="${esc(UI.arq||'')}" placeholder="Type to search" oninput="UI.arq=this.value;clearTimeout(window._arT);window._arT=setTimeout(()=>{render();const i=document.querySelector('.filter-bar input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)"></div>
    ${ed?`<button class="btn btn-accent" onclick="UI.arEdit='_new';render()">${SVG(IC.plus)}Create Application Role</button>`:''}</div>
-   <div class="table-card"><div class="tw" style="max-height:none;border:0"><table><thead><tr><th>Application Roles</th><th>Description</th><th>Pages</th><th>Data scope</th><th>Projects</th><th class="n">Users</th></tr></thead><tbody>
-   ${L.map(r=>{const n=Object.keys(r.pages||{}).length;return `<tr style="cursor:pointer" onclick="UI.arEdit='${r.id}';render()"><td><a href="#" onclick="return false"><b>${esc(r.name)}</b></a></td><td class="small">${esc(r.desc||'')}</td><td>${r.admin?'<span class="badge or">All · edit</span>':`<span class="badge">${n} page(s)</span>`}</td><td class="small">${r.admin?'All data':esc((SCOPES.find(s=>s[0]===r.scope)||SCOPES[1])[1].split(' (')[0])}</td><td class="small">${r.admin||r.allProjects?'All projects':'From Staffing'}</td><td class="n">${cnt(r.id)}</td></tr>`}).join('')||'<tr><td colspan="6" class="mu">No application roles yet.</td></tr>'}</tbody></table></div></div>`}
+   <div class="table-card"><div class="tw" style="max-height:none;border:0"><table><thead><tr><th>Application Roles</th><th>Description</th><th>Pages</th><th>Data scope</th><th>Data visibility</th><th class="n">Users</th></tr></thead><tbody>
+   ${L.map(r=>{const n=Object.keys(r.pages||{}).length;return `<tr style="cursor:pointer" onclick="UI.arEdit='${r.id}';render()"><td><a href="#" onclick="return false"><b>${esc(r.name)}</b></a></td><td class="small">${esc(r.desc||'')}</td><td>${r.admin?'<span class="badge or">All · edit</span>':`<span class="badge">${n} page(s)</span>`}</td><td class="small">${r.admin?'All data':esc((SCOPES.find(s=>s[0]===r.scope)||SCOPES[1])[1].split(' (')[0])}</td><td class="small">${r.admin?'Everything':[(HIST_OPTS.find(x=>x[0]===(r.hist||'all'))||HIST_OPTS[0])[1].replace(' (Apr–Mar)','').replace('Last N months','Last '+(r.histN||3)+' months'),r.stockSt&&r.stockSt.length?r.stockSt.length+' stock status(es)':'',r.stockPrice===false?'no prices':'',r.stockCust===false?'no customers':''].filter(Boolean).join(' · ')}</td><td class="n">${cnt(r.id)}</td></tr>`}).join('')||'<tr><td colspan="6" class="mu">No application roles yet.</td></tr>'}</tbody></table></div></div>`}
 function roleEditor(id){const ed=canEdit('access');let r=id==='_new'?{name:'',desc:'',pages:{me:'view'},scope:'team',allProjects:false,admin:false}:roleById(id);if(!r){UI.arEdit=null;return rAccess()}
-  if(_roleForm&&_roleForm.id===id)r=Object.assign({},r,{name:_roleForm.n,desc:_roleForm.d,admin:_roleForm.a,scope:_roleForm.s,allProjects:_roleForm.p==='all',pages:_roleForm.pages});else _roleForm=null;
+  if(_roleForm&&_roleForm.id===id)r=Object.assign({},r,{name:_roleForm.n,desc:_roleForm.d,admin:_roleForm.a,scope:_roleForm.s,allProjects:_roleForm.p==='all',pages:_roleForm.pages,hist:_roleForm.hist,histN:_roleForm.histN,stockSt:_roleForm.stockSt,stockPrice:_roleForm.stockPrice,stockCust:_roleForm.stockCust});else _roleForm=null;
   const inR=new Set(DB.people.filter(p=>(p.appRoles||[]).includes(id)).map(p=>p.id));UI.arSel=UI.arSel&&UI.arSel.id===id?UI.arSel:{id,set:inR};
   const grp=UI.arGrp||'';const all=DB.people.filter(p=>p.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
   return `<div class="row" style="margin-bottom:14px"><button class="btn" onclick="UI.arEdit=null;UI.arSel=null;render()">← Application Role List</button></div>
   <div class="card"><h3>Role Definition</h3><div class="grid2"><label class="f">Role Name *<input id="rN" value="${esc(r.name)}" ${ed?'':'disabled'}></label><label class="f">Role Description<input id="rD" value="${esc(r.desc||'')}" ${ed?'':'disabled'}></label></div>
    <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="rA" ${r.admin?'checked':''} onchange="document.getElementById('rRest').style.display=this.checked?'none':''"> <b>System admin role</b> <span class="small mu">— every page with edit, all data and all projects</span></label>
-   <div id="rRest" style="${r.admin?'display:none':''}"><div class="grid2"><label class="f">Data scope<select id="rS">${SCOPES.map(([k,l])=>`<option value="${k}" ${r.scope===k?'selected':''}>${l}</option>`).join('')}</select></label>
-    <label class="f">Projects<select id="rP"><option value="staff" ${r.allProjects?'':'selected'}>Only projects the user is staffed on</option><option value="all" ${r.allProjects?'selected':''}>All projects</option></select></label></div>
-    <h4>System access (pages)</h4>${pageGrid(r.pages)}</div></div>
+   <div id="rRest" style="${r.admin?'display:none':''}"><div class="grid2"><label class="f">Data scope<select id="rS">${SCOPES.map(([k,l])=>`<option value="${k}" ${r.scope===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
+    <h4>System access (pages)</h4>${pageGrid(r.pages)}
+    <h4>Data visibility</h4><div class="grid2"><label class="f">Sales &amp; dashboard history (bookings, targets, dashboards)<select id="rH" onchange="document.getElementById('rHNw').style.display=this.value==='last'?'':'none'">${HIST_OPTS.map(([k,l])=>`<option value="${k}" ${(r.hist||'all')===k?'selected':''}>${l}</option>`).join('')}</select></label>
+     <label class="f" id="rHNw" style="${(r.hist||'all')==='last'?'':'display:none'}">Number of months (including this month)<input id="rHN" type="number" min="1" max="36" value="${r.histN||3}"></label></div>
+    <div class="f" style="margin-top:6px"><span class="small" style="font-weight:600">Stock — unit statuses this role can see</span><div class="chips" style="margin-top:6px">${CFG().statuses.map(x=>`<label class="chip" style="font-size:12.5px;padding:4px 10px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" class="rSt" value="${esc(x.name)}" ${!r.stockSt||!r.stockSt.length||r.stockSt.some(y=>norm(y)===norm(x.name))?'checked':''}><i style="width:12px;height:12px;border-radius:3px;background:${x.color};display:inline-block"></i>${esc(x.name)}</label>`).join('')}</div></div>
+    <label class="f" style="flex-direction:row;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="rSP" ${r.stockPrice!==false?'checked':''}> Show prices in Stock (Net Amount LSP, rate per sq ft, stock value)</label>
+    <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="rSC" ${r.stockCust!==false?'checked':''}> Show customer name and code in Stock</label>
+    <p class="small mu">If someone has more than one role, they get the widest of them. Full admins always see everything.</p></div></div>
   <div class="card"><h3>Role to User Mapping</h3><div class="row" style="margin-bottom:10px"><div class="filter-field" style="min-width:200px"><label>Group</label><select onchange="UI.arGrp=this.value;keepRoleForm();render()"><option value="">All groups</option>${groups().map(g=>`<option ${g===grp?'selected':''}>${esc(g)}</option>`).join('')}</select></div><div class="filter-field" style="min-width:220px"><label>Find</label><input placeholder="Name or code" oninput="dualFilter(this.value)"></div></div>
    <div class="dual"><div><div class="dual-h">List of Users</div><select multiple id="duL" ondblclick="dualMove(1)">${all.filter(p=>!UI.arSel.set.has(p.id)&&(!grp||p.group===grp)).map(p=>`<option value="${p.id}">${esc(p.name)}${p.code?' · '+esc(p.code):''}${p.group?' · '+esc(p.group):''}</option>`).join('')}</select></div>
     <div class="dual-b"><button type="button" class="btn btn-accent sm" title="Add selected" onclick="dualMove(1)">›</button><button type="button" class="btn btn-accent sm" title="Remove selected" onclick="dualMove(0)">‹</button><button type="button" class="btn sm" title="Add all shown" onclick="dualMove(1,true)">»</button><button type="button" class="btn sm" title="Remove all" onclick="dualMove(0,true)">«</button></div>
@@ -2121,19 +2154,21 @@ function roleEditor(id){const ed=canEdit('access');let r=id==='_new'?{name:'',de
    <p class="small mu">Select names and press › to add or ‹ to remove (double-click also works). Hold Ctrl / Shift to pick several. Employees without a Mail ID are mapped too, but can only sign in once they have one.</p></div>
   ${ed?`<div class="row" style="justify-content:center;margin:6px 0 24px"><button class="btn btn-accent" onclick="saveRole('${id}')">Submit</button><button class="btn" onclick="UI.arEdit=null;UI.arSel=null;render()">Cancel</button>${id!=='_new'?`<button class="btn rd" onclick="delRole('${id}')">Delete role</button>`:''}</div>`:''}`}
 let _roleForm=null;
-function keepRoleForm(){_roleForm={id:UI.arEdit,n:$('#rN').value,d:$('#rD').value,a:$('#rA').checked,s:$('#rS').value,p:$('#rP').value,pages:readGrid($('#rRest'))}}
+function keepRoleForm(){_roleForm={id:UI.arEdit,n:$('#rN').value,d:$('#rD').value,a:$('#rA').checked,s:$('#rS').value,p:'all',pages:readGrid($('#rRest').querySelector('.pg-grid').parentNode),hist:$('#rH').value,histN:$('#rHN').value,stockSt:(()=>{const st=[...document.querySelectorAll('.rSt')];const on=st.filter(i=>i.checked).map(i=>i.value);return on.length===st.length?[]:on})(),stockPrice:$('#rSP').checked,stockCust:$('#rSC').checked}}
 function dualFilter(q){q=norm(q);['#duL','#duR'].forEach(s=>[...$(s).options].forEach(o=>o.hidden=!!q&&!norm(o.textContent).includes(q)))}
 function dualMove(add,all){const from=$(add?'#duL':'#duR');const opts=[...from.options].filter(o=>all?!o.hidden:o.selected);if(!opts.length)return toast('Select a name first','err');
   opts.forEach(o=>add?UI.arSel.set.add(o.value):UI.arSel.set.delete(o.value));keepRoleForm();render()}
 async function saveRole(id){const name=$('#rN').value.trim();if(!name)return toast('Role name is required','err');if(DB.approles.some(r=>r.id!==id&&norm(r.name)===norm(name)))return toast('That role name exists','err');
   const isNew=id==='_new';const rid=isNew?'r_'+uid():id;const admin=$('#rA').checked;
-  const r=Object.assign({},isNew?{}:roleById(id),{id:rid,name,desc:$('#rD').value.trim(),admin,scope:admin?'all':$('#rS').value,allProjects:admin||$('#rP').value==='all',pages:admin?{}:readGrid($('#rRest')),at:nowISO(),by:ME.email});
+  const r=Object.assign({},isNew?{}:roleById(id),{id:rid,name,desc:$('#rD').value.trim(),admin,scope:admin?'all':$('#rS').value,allProjects:true,pages:admin?{}:readGrid($('#rRest').querySelector('.pg-grid').parentNode),at:nowISO(),by:ME.email});
+  if(!admin){const st=[...document.querySelectorAll('.rSt')];const on=st.filter(i=>i.checked).map(i=>i.value);if(!on.length)return toast('Tick at least one stock status','err');
+    Object.assign(r,{hist:$('#rH').value,histN:Math.max(1,Math.min(36,+$('#rHN').value||3)),stockSt:on.length===st.length?[]:on,stockPrice:$('#rSP').checked,stockCust:$('#rSC').checked})}
   if(!admin&&!Object.keys(r.pages).length)return toast('Give the role at least one page','err');
   if(!isNew&&roleById(id).admin&&!admin&&!DB.approles.some(x=>x.id!==id&&x.admin))if(!confirm('This is the only admin role. Continue?'))return;
   await Store.put('approles',r);const sel=UI.arSel.set;const ch=[];
   DB.people.forEach(p=>{const has=(p.appRoles||[]).includes(id)||(isNew&&false);const want=sel.has(p.id);if(want&&!(p.appRoles||[]).includes(rid))ch.push(Object.assign({},p,{appRoles:(p.appRoles||[]).concat([rid])}));else if(!want&&(p.appRoles||[]).includes(rid))ch.push(Object.assign({},p,{appRoles:p.appRoles.filter(x=>x!==rid)}))});
   if(ch.length)await Store.putMany('people',ch);for(const p of ch)await syncUserDoc(p.id);
-  await audit(isNew?'App role created':'App role saved',`${name}: ${admin?'admin':Object.keys(r.pages).length+' pages, '+r.scope+', '+(r.allProjects?'all projects':'staffed projects')} · ${sel.size} user(s)`);
+  await audit(isNew?'App role created':'App role saved',`${name}: ${admin?'admin':Object.keys(r.pages).length+' pages, '+r.scope} · ${sel.size} user(s)`);
   UI.arEdit=null;UI.arSel=null;_roleForm=null;toast(`Saved · ${ch.length} mapping change(s)`);render()}
 async function delRole(id){const r=roleById(id);const ppl=DB.people.filter(p=>(p.appRoles||[]).includes(id));if(!confirm(`Delete role "${r.name}"? ${ppl.length} employee(s) will lose it.`))return;
   const ch=ppl.map(p=>Object.assign({},p,{appRoles:p.appRoles.filter(x=>x!==id)}));if(ch.length)await Store.putMany('people',ch);await Store.del('approles',id);for(const p of ch)await syncUserDoc(p.id);
@@ -2180,9 +2215,9 @@ async function bsSave(mode){const B=bsState();const ent=B.entity;const PS=B.proj
 
 function viewAsSelect(){const d=todayISO();const G={};DB.people.forEach(p=>{const R=rolesOfPerson(p.id);const k=R.length?R[0].name:'No app role';(G[k]=G[k]||[]).push(p)});const lg=DB.users.filter(u=>!u.personId);
   return `<select onchange="closePops();viewAs(this.value)" style="width:100%"><option value="">Admin</option>${lg.length?`<optgroup label="Logins">${lg.map(u=>`<option value="__u:${esc(u.id)}" ${ME.email===u.id?'selected':''}>${esc(u.id)}</option>`).join('')}</optgroup>`:''}${Object.keys(G).sort().map(k=>`<optgroup label="${esc(k)}">${G[k].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}" ${ME.personId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select>`}
-function viewAs(v){if(!v)ME={email:'demo@local',role:'admin',personId:'',pages:ALL_EDIT,scope:'all',allProj:true,named:[]};
-  else if(v.indexOf('__u:')===0){const u=DB.users.find(x=>x.id===v.slice(4));ME=meFromUser(u,u.id,'')}
-  else{const u=userOf(v);ME=meFromUser(Object.assign({},u||{},{personId:v,role:u&&u.role==='admin'?'admin':''}),u?u.id:'demo@local',v)}UI.mePid='';render()}
+function viewAs(v){let uu=null;if(!v)ME={email:'demo@local',role:'admin',personId:'',pages:ALL_EDIT,scope:'all',allProj:true,named:[]};
+  else if(v.indexOf('__u:')===0){uu=DB.users.find(x=>x.id===v.slice(4));ME=meFromUser(uu,uu.id,'')}
+  else{const u=userOf(v);uu=Object.assign({},u||{},{personId:v,role:u&&u.role==='admin'?'admin':''});ME=meFromUser(uu,u?u.id:'demo@local',v)}applyVis(uu);UI.mePid='';UI.st=null;UI.std=null;render()}
 
 
 /* ---------- Starter data: confirmed Dec-2026 team structure and Dec-2026 targets ---------- */
@@ -2236,6 +2271,55 @@ async function loadTeamBTargets(auto){if(ME.role!=='admin')return;if(auto&&DB.co
   if(add.length)await Store.putMany('targets',add);await Store.put('config',{id:'starterB',at:nowISO(),by:ME.email,added:add.length});
   await audit('Targets added','Dec 2026 · Team B (Sivan G): '+add.length+' row(s)'+(miss.length?' · not matched: '+miss.join(', '):''));
   if(!auto||add.length)toast(`Team B December targets added: ${add.length} row(s)`+(miss.length?` · ${miss.length} name(s) to check`:''));if(!auto)render()}
+
+
+/* ---------- Team tree (org chart) ---------- */
+const OC_COLORS=['#E87B25','#2B5DAB','#3F9585','#8E5BC9','#C9A227','#D2556B','#4A9FD8','#7A8B2E'];
+function ocColor(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return OC_COLORS[h%OC_COLORS.length]}
+function ocCol(){if(!UI.ttCol){const d=UI.teamDate||todayISO();UI.ttCol=new Set(DB.assignments.filter(a=>a.from<=d&&(!a.to||d<=a.to)&&(LEVEL[a.role]||9)>=4).map(a=>a.personId))}return UI.ttCol}
+function orgChart(roots,kids,d){const col=ocCol();const z=UI.ttZoom||.85;if(!UI.ttCentered){UI.ttCentered=true;setTimeout(()=>{const w=$('#ocWrap');if(w)w.scrollLeft=(w.scrollWidth-w.clientWidth)/2},30)}
+  const sortK=L=>L.slice().sort((x,y)=>(LEVEL[x.role]||9)-(LEVEL[y.role]||9)||pname(x.personId).localeCompare(pname(y.personId)));
+  const count=pid=>(kids[pid]||[]).reduce((n,k)=>n+1+count(k.personId),0);
+  const card=a=>{const p=personById(a.personId)||{};const k=kids[a.personId]||[];const closed=col.has(a.personId);
+    return `<div class="oc-card ${UI.ttHit===a.personId?'hit':''}" id="oc_${a.personId}" onclick="historyModal('${a.personId}')" title="Click for posting history">
+      <span class="oc-av" style="background:${ocColor(a.personId)}">${esc(initials(p.name||'?'))}</span>
+      <span class="oc-t"><b>${esc(p.name||'?')}</b><small>${esc(a.role)}${p.designation?' · '+esc(p.designation):''}</small><small>${esc(a.team||'')}${k.length?` · ${count(a.personId)} in team`:''}</small>
+      ${canEdit('team')?`<a class="oc-mv" onclick="event.stopPropagation();moveModal('${a.personId}')">Move / change</a>`:''}</span>
+      ${k.length?`<button type="button" class="oc-tg" title="${closed?'Show':'Hide'} team" onclick="event.stopPropagation();ocToggle('${a.personId}')">${closed?'+':'−'}</button>`:''}</div>`};
+  const node=a=>{const k=sortK(kids[a.personId]||[]);return `<li>${card(a)}${k.length&&!col.has(a.personId)?'<ul>'+k.map(node).join('')+'</ul>':''}</li>`};
+  const names=DB.assignments.filter(a=>a.from<=d&&(!a.to||d<=a.to)).map(a=>pname(a.personId)).sort();
+  return `<div class="oc-bar"><label class="oc-search">${SVG(IC.search)}<input list="ocDL" placeholder="Search employee" onchange="ocFind(this.value)"><datalist id="ocDL">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
+    <span style="flex:1"></span><span class="small mu">Go to</span>${ME.personId?`<button class="btn sm" onclick="ocFind(pname(ME.personId))">My position</button>`:''}<button class="btn sm" onclick="UI.ttHit=null;const w=$('#ocWrap');w.scrollTo({top:0,left:(w.scrollWidth-w.clientWidth)/2})">Top of the team</button>
+    <button class="btn sm" onclick="UI.ttCol=new Set();render()">Expand all</button><button class="btn sm" onclick="ocCollapse()">Collapse to GM</button>
+    <span class="oc-zoom"><button class="btn sm" onclick="UI.ttZoom=Math.max(.4,(UI.ttZoom||.85)-.1);render()">−</button><span class="small">${Math.round(z*100)}%</span><button class="btn sm" onclick="UI.ttZoom=Math.min(1.4,(UI.ttZoom||.85)+.1);render()">+</button></span></div>
+   <div class="oc-wrap" id="ocWrap"><div class="oc" style="zoom:${z}"><ul>${sortK(roots).map(node).join('')}</ul></div></div>`}
+function ocToggle(pid){const c=ocCol();c.has(pid)?c.delete(pid):c.add(pid);const w=$('#ocWrap');const sl=w?w.scrollLeft:0,st=w?w.scrollTop:0;render();const w2=$('#ocWrap');if(w2){w2.scrollLeft=sl;w2.scrollTop=st}}
+function ocCollapse(){const d=UI.teamDate;const c=new Set();DB.assignments.filter(a=>a.from<=d&&(!a.to||d<=a.to)&&(LEVEL[a.role]||9)>=4).forEach(a=>c.add(a.personId));UI.ttCol=c;render()}
+function ocFind(name){const p=personByName(name)||DB.people.find(x=>norm(x.name).includes(norm(name)));if(!p)return toast('No employee called "'+name+'" in this team','err');
+  const d=UI.teamDate;const c=ocCol();let a=DB.assignments.find(x=>x.personId===p.id&&x.from<=d&&(!x.to||d<=x.to));if(!a)return toast(p.name+' has no posting on this date','err');
+  let g=0;while(a&&a.reportsTo&&g++<12){c.delete(a.reportsTo);a=DB.assignments.find(x=>x.personId===a.reportsTo&&x.from<=d&&(!x.to||d<=x.to))}
+  UI.ttHit=p.id;render();setTimeout(()=>{const e=document.getElementById('oc_'+p.id);if(e)e.scrollIntoView({behavior:'smooth',block:'center',inline:'center'})},30)}
+
+
+/* ---------- Data visibility per App Role (decided by admin) ---------- */
+const HIST_OPTS=[['all','All months and years'],['fy','Current financial year only (Apr–Mar)'],['last','Last N months'],['month','Current month only']];
+function fyStart(M){const [y,m]=M.split('-').map(Number);return (m>=4?y:y-1)+'-04'}
+function histMin(r){const M=curMonth();const h=r.hist||'all';if(h==='all')return '';if(h==='fy')return fyStart(M);if(h==='month')return M;return monthsBack(M,Math.max(1,+r.histN||3))[0]}
+function visOf(u){const R=rolesOfUser(u||{});const admin=(u&&u.role==='admin')||R.some(r=>r.admin);
+  if(admin||!R.length)return {min:'',st:null,price:true,cust:true};
+  let min=null,st=new Set(),allSt=false,price=false,cust=false;
+  R.forEach(r=>{const m=histMin(r);min=min===null?m:(m<min?m:min);if(!r.stockSt||!r.stockSt.length)allSt=true;else r.stockSt.forEach(x=>st.add(norm(x)));if(r.stockPrice!==false)price=true;if(r.stockCust!==false)cust=true});
+  return {min:min||'',st:allSt?null:st,price,cust}}
+let VIS_FULL=null;
+function applyVis(u){if(!VIS_FULL)VIS_FULL={b:DB.bookings,t:DB.targets,u:DB.units};
+  const v=ME.role==='admin'?{min:'',st:null,price:true,cust:true}:visOf(u);ME.vis=v;
+  DB.bookings=v.min?VIS_FULL.b.filter(b=>(b.month||'')>=v.min):VIS_FULL.b;
+  DB.targets=v.min?VIS_FULL.t.filter(t=>(t.month||'')>=v.min):VIS_FULL.t;
+  let U=v.st?VIS_FULL.u.filter(x=>v.st.has(norm(x.status))):VIS_FULL.u;
+  if(!v.price||!v.cust)U=U.map(x=>Object.assign({},x,v.price?{}:{listed:0,msp:null},v.cust?{}:{customer:'',custCode:'',hist:(x.hist||[]).map(h=>Object.assign({},h,{c:'',pc:''}))}));
+  DB.units=U;if(v.min&&UI.month<v.min)UI.month=curMonth();if(v.min&&UI.tMonth&&UI.tMonth<v.min)UI.tMonth=curMonth()}
+function freshVis(){VIS_FULL=null}
+const canPrice=()=>!ME.vis||ME.vis.price!==false, canCust=()=>!ME.vis||ME.vis.cust!==false;
 
 start();
 </script>
