@@ -591,6 +591,11 @@ html[data-theme="dark"] .oc li::before,html[data-theme="dark"] .oc li::after,htm
 .btn-accent{box-shadow:none!important}
 .ph-eyebrow{color:#E87B25}
 .page-head h1{color:#1B1D3A}
+
+.noasg{margin-top:14px;padding:12px 14px;border:1px solid #F3D9C2;background:#FFF8F1;border-radius:12px}
+.noasg-l{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.noasg-i{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:13px}
+.noasg-i a{font-size:12px;color:#2163A8;text-decoration:none}.noasg-i a:hover{text-decoration:underline}.noasg-i a.lft{color:#C2541B}
 </style>
 </head>
 <body>
@@ -1378,11 +1383,14 @@ function rTeam(){
   // unlinked ERP names
   const un={};DB.bookings.forEach(b=>{if(b.stamp&&b.stamp.ok)return;const k=b.bookedBy||'(blank)';un[k]=un[k]||{n:0,last:'',reason:b.stamp?b.stamp.reason:''};un[k].n++;if(b.bookingDate>un[k].last)un[k].last=b.bookingDate});
   const unl=Object.entries(un).sort((a,b)=>b[1].last.localeCompare(a[1].last));
-  const noAsg=DB.people.filter(p=>!DB.assignments.some(a=>a.personId===p.id));
+  const noAsg=DB.people.filter(p=>!p.left&&!DB.assignments.some(a=>a.personId===p.id));const leftP=DB.people.filter(p=>p.left).sort((a,b)=>(b.leftOn||'').localeCompare(a.leftOn||''));
   let h=`<div class="card"><div class="row"><h3 style="margin:0">Team structure as on</h3><input type="date" value="${d}" onchange="UI.teamDate=this.value;render()"><div class="toggle-tabs" style="margin-left:8px"><button type="button" class="toggle-tab ${(UI.ttView||'tree')==='tree'?'active':''}" onclick="UI.ttView='tree';render()">Team tree</button><button type="button" class="toggle-tab ${UI.ttView==='list'?'active':''}" onclick="UI.ttView='list';render()">List</button></div>
     <span style="flex:1"></span><button class="adm btn or" onclick="personModal()">+ Add person</button><button class="adm btn gh" onclick="$('#tmFile').click()">Upload team Excel</button><input type="file" id="tmFile" accept=".xlsx,.xls" style="display:none" onchange="importTeam(this.files[0])"><button class="adm btn gh" onclick="teamTemplate()">Download team template</button></div>
     ${!roots.length?'<p class="mu" style="margin-top:12px">No team set up for this date. Upload the team Excel or add people.</p>':(UI.ttView||'tree')==='tree'?orgChart(roots,kids,d):`<div class="tree" style="margin-top:12px"><ul>${roots.map(node).join('')}</ul></div>`}
-    ${noAsg.length?`<p class="warn small adm">People with no team yet: ${noAsg.map(p=>`<a href="#" onclick="moveModal('${p.id}');return false">${esc(p.name)}</a>`).join(', ')}</p>`:''}</div>`;
+    ${noAsg.length?`<div class="adm noasg"><b class="small">People with no team yet (${noAsg.length})</b> <span class="small mu">— give them a team, or mark them as left if they have left the organisation</span><div class="noasg-l">${noAsg.map(p=>`<span class="noasg-i">${esc(p.name)} <span class="mu small">${bkCountOf(p)} booking(s)</span><a href="#" onclick="moveModal('${p.id}');return false">Set team</a><a href="#" class="lft" onclick="leftModal('${p.id}');return false">Left organisation</a></span>`).join('')}</div>${noAsg.length>1?`<button class="btn sm" style="margin-top:8px" onclick="leftBulkModal()">Mark several as left…</button>`:''}</div>`:''}</div>`;
+  if(leftP.length)h+=`<div class="card"><h3>Left the organisation (${leftP.length})</h3><p class="small mu" style="margin-top:-6px">Former employees are kept so their past bookings stay credited. They can't sign in, don't appear in the current team tree, and aren't given targets.</p>
+   <div class="tw" style="max-height:360px"><table><thead><tr><th>Name</th><th>Last working day</th><th>Last posting</th><th class="n">Bookings</th>${canEdit('team')?'<th></th>':''}</tr></thead><tbody>
+   ${leftP.map(p=>{const la=DB.assignments.filter(a=>a.personId===p.id).sort((a,b)=>b.from.localeCompare(a.from))[0];return `<tr><td><b>${esc(p.name)}</b></td><td>${p.leftOn?fmtDate(p.leftOn):'—'}</td><td class="small">${la?`${esc(la.role)} under ${esc(pname(la.reportsTo)||'—')} · ${esc(la.team||'')} (${fmtDate(la.from)} – ${la.to?fmtDate(la.to):'…'})`:'<span class="mu">No posting recorded</span>'}</td><td class="n">${bkCountOf(p)}</td>${canEdit('team')?`<td class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" onclick="leftModal('${p.id}')">Edit</button><button class="btn sm" onclick="undoLeft('${p.id}')">Undo</button></td>`:''}</tr>`}).join('')}</tbody></table></div></div>`;
   h+=`<div class="card adm"><h3>ERP names not linked yet (${unl.length})</h3><p class="small mu">"Booked By" names from the ERP whose bookings aren't credited to a team. Link a name to an existing person (it's saved as an alternate spelling), or add them as a new person and give them a team. Bookings are re-linked automatically.</p>
    <div class="tw" style="max-height:360px"><table><thead><tr><th>ERP "Booked By" name</th><th class="n">Bookings</th><th>Latest booking</th><th>Why</th><th></th></tr></thead><tbody>
    ${unl.map(([n,v])=>`<tr><td><b>${esc(n)}</b></td><td class="n">${v.n}</td><td>${fmtDate(v.last)}</td><td class="small mu">${esc(v.reason)}</td><td class="row" style="gap:4px">${personByName(n)?`<button class="adm btn gh sm" onclick="moveModal('${personByName(n).id}')">Set team</button>`:`<button class="adm btn gh sm" onclick="linkModal(${jsAttr(n)})">Link to person</button><button class="adm btn gh sm" onclick="personModal('',${jsAttr(n)})">Add as new</button>`}</td></tr>`).join('')||'<tr><td colspan="5" class="mu">All names are linked.</td></tr>'}
@@ -2066,7 +2074,7 @@ function rUsers(){const d=todayISO();const q=norm(UI.uq||''),co=UI.eco||'',az=UI
    <div class="filter-field"><label>Employee name / code</label><input value="${esc(UI.uq||'')}" placeholder="Name, code, mail or mobile" onchange="UI.uq=this.value;render()"></div>
    <button class="btn btn-accent adm" onclick="userForm()">${SVG(IC.plus)}Add employee</button><button class="btn adm" onclick="$('#usFile').click()">${SVG(IC.upload)}Upload Excel</button><input type="file" id="usFile" accept=".xlsx,.xls" style="display:none" onchange="importUsers(this.files[0])"><button class="btn" onclick="usersTemplate()">${SVG(IC.download)}Template / export</button></div>
   <div class="table-card">${azBar(az,'empAZ')}<div class="tw" style="max-height:66vh;border:0"><table class="stack"><thead><tr><th>Employee Name</th><th>Code</th><th>Group</th><th>Designation</th><th>Company</th><th>Mail ID</th><th>Mobile</th><th>Sales role · Team</th><th>App roles</th><th>Login</th></tr></thead><tbody>
-  ${L.map(p=>{const a=asgAt(p.id,d);const u=userOf(p.id);return `<tr><td><a href="#" onclick="userForm('${p.id}');return false"><b>${esc(p.name)}</b></a>${p.active===false?' <span class="badge mu">inactive</span>':''}</td><td>${esc(p.code||'')}</td><td>${esc(p.group||'')}</td><td>${esc(p.designation||'')}</td><td class="small">${esc(p.company||'')}</td><td class="small">${esc(p.email||'')}</td><td>${esc(p.mobile||'')}</td>
+  ${L.map(p=>{const a=asgAt(p.id,d);const u=userOf(p.id);return `<tr><td><a href="#" onclick="userForm('${p.id}');return false"><b>${esc(p.name)}</b></a>${p.left?` <span class="badge mu">Left${p.leftOn?' '+fmtDate(p.leftOn):''}</span>`:p.active===false?' <span class="badge mu">inactive</span>':''}</td><td>${esc(p.code||'')}</td><td>${esc(p.group||'')}</td><td>${esc(p.designation||'')}</td><td class="small">${esc(p.company||'')}</td><td class="small">${esc(p.email||'')}</td><td>${esc(p.mobile||'')}</td>
     <td class="small">${a?esc(a.role)+' · '+esc(teamOf(p.id,d)||''):'<span class="mu">—</span>'}</td><td>${accessSummary(u,p.id)}</td><td>${u?'<span class="badge gr">Yes</span>':p.email?'<span class="badge mu">Not yet</span>':'<span class="badge mu">No mail</span>'}</td></tr>`}).join('')||'<tr><td colspan="10" class="mu">No employees match.</td></tr>'}</tbody></table></div><div class="small mu" style="padding:10px 16px">${L.length} of ${DB.people.length} employee(s)</div></div>
   <div class="card"><h3>Logins without an employee record</h3><p class="small mu" style="margin-top:-6px">Only for people who are not in the employee list (for example an auditor).</p>${DB.users.filter(u=>!u.personId).map(u=>`<div class="row" style="margin:6px 0"><b>${esc(u.id)}</b>${accessSummary(u)}<button class="btn sm adm" onclick="loginForm(${jsAttr(u.id)})">Edit</button></div>`).join('')||'<p class="small mu">None.</p>'}<button class="btn sm adm" onclick="loginForm()">${SVG(IC.plus)}Add a login</button></div>`}
 function roleChecks(sel){return `<div class="cklist" id="fRoles" style="max-height:180px">${DB.approles.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(r=>`<label><input type="checkbox" value="${r.id}" ${(sel||[]).includes(r.id)?'checked':''}> <b>${esc(r.name)}</b> <span class="small mu">${esc(r.desc||'')}</span></label>`).join('')||'<span class="small mu">No app roles yet — create them in App Roles.</span>'}</div>`}
@@ -2347,6 +2355,40 @@ function applyVis(u){if(!VIS_FULL)VIS_FULL={b:DB.bookings,t:DB.targets,u:DB.unit
   DB.units=U;if(v.min&&UI.month<v.min)UI.month=curMonth();if(v.min&&UI.tMonth&&UI.tMonth<v.min)UI.tMonth=curMonth()}
 function freshVis(){VIS_FULL=null}
 const canPrice=()=>!ME.vis||ME.vis.price!==false, canCust=()=>!ME.vis||ME.vis.cust!==false;
+
+
+/* ---------- Former employees (left the organisation) ---------- */
+function bkCountOf(p){const ns=new Set([p.name].concat(p.aliases||[]).map(norm));return DB.bookings.filter(b=>(b.stamp&&b.stamp.fls===p.id)||ns.has(norm(b.bookedBy))).length}
+function bkRangeOf(p){const ns=new Set([p.name].concat(p.aliases||[]).map(norm));const L=DB.bookings.filter(b=>ns.has(norm(b.bookedBy))).map(b=>b.bookingDate).filter(Boolean).sort();return L.length?[L[0],L[L.length-1]]:null}
+function leftModal(pid){const p=personById(pid);const cur=asgAt(pid,todayISO());const rg=bkRangeOf(p);const la=DB.assignments.filter(a=>a.personId===pid).sort((a,b)=>b.from.localeCompare(a.from))[0];
+  const ds=CFG().designations.slice().sort((x,y)=>x.level-y.level);const last=p.leftOn||(rg?rg[1]:todayISO());
+  openModal(`<h3>Left the organisation — ${esc(p.name)}</h3>
+   <p class="small mu">${bkCountOf(p)} booking(s) in the ERP report${rg?` between ${fmtDate(rg[0])} and ${fmtDate(rg[1])}`:''}. The name is kept so those bookings stay with them.</p>
+   <label class="f">Last working day<input type="date" id="lvD" value="${last}"></label>
+   ${cur?`<p class="small">Current posting: <b>${esc(cur.role)}</b> under ${esc(pname(cur.reportsTo)||'—')}, ${esc(cur.team||'')}. It will end on the last working day.</p>`:
+   `<h4 style="margin:14px 0 4px">Their sales posting while they were here <span class="small mu" style="font-weight:400">(optional — fill it so their bookings are credited to the right AGM / GM)</span></h4>
+   <div class="grid2"><label class="f">Sales role<select id="lvR"><option value="">— don't record —</option>${ds.map(x=>`<option ${la&&la.role===x.name?'selected':(!la&&x.name==='FLS'?'selected':'')}>${esc(x.name)}</option>`).join('')}</select></label>
+    <label class="f">Reported to<select id="lvP">${personOptions(la?la.reportsTo:'','— none —')}</select></label>
+    <label class="f">Team<input id="lvT" list="tmDL2" value="${esc(la?la.team:'')}"><datalist id="tmDL2">${teamsList().map(t=>`<option>${esc(t)}</option>`).join('')}</datalist></label>
+    <label class="f">Joined / posting from<input type="date" id="lvF" value="${la?la.from:(rg?rg[0].slice(0,8)+'01':'')}"></label></div>`}
+   <div class="row" style="margin-top:12px"><button class="btn btn-accent" onclick="saveLeft('${pid}')">Save</button><button class="btn" onclick="closeModal()">Cancel</button></div>`)}
+async function saveLeft(pid){const p=personById(pid);const d=$('#lvD').value;if(!d)return toast('Enter the last working day','err');
+  const cur=asgAt(pid,todayISO());
+  if(cur){await Store.put('assignments',Object.assign({},cur,{to:d<cur.from?cur.from:d}))}
+  else if($('#lvR')&&$('#lvR').value){const f=$('#lvF').value;if(!f)return toast('Enter the posting start date','err');if(f>d)return toast('Start date is after the last working day','err');
+    const old=DB.assignments.filter(a=>a.personId===pid&&a.from>=f);if(old.length)await Store.delMany('assignments',old.map(a=>a.id));
+    await Store.put('assignments',{id:uid(),personId:pid,role:$('#lvR').value,reportsTo:$('#lvP').value||'',team:$('#lvT').value.trim(),from:f,to:d,note:'Former employee',by:ME.email,at:nowISO()})}
+  await Store.put('people',Object.assign({},p,{left:true,leftOn:d,active:false}));
+  const u=userOf(pid);if(u&&u.role!=='admin')await Store.del('users',u.id);
+  await audit('Employee left',`${p.name} · last working day ${d}`);const n=await relinkFor();closeModal();toast(`${p.name} marked as left${n?` · ${n} booking(s) credited`:''}`);render()}
+function leftBulkModal(){const L=DB.people.filter(p=>!p.left&&!DB.assignments.some(a=>a.personId===p.id));
+  openModal(`<h3>Mark as left the organisation</h3><p class="small mu">Each person's last working day is set to the date of their latest booking. You can add their old team later with Edit.</p>
+   <div class="cklist" id="lvL">${L.map(p=>{const rg=bkRangeOf(p);return `<label><input type="checkbox" value="${p.id}" checked> ${esc(p.name)} <span class="small mu">· ${bkCountOf(p)} booking(s)${rg?' · last '+fmtDate(rg[1]):''}</span></label>`}).join('')}</div>
+   <div class="row" style="margin-top:12px"><button class="btn btn-accent" onclick="saveLeftBulk()">Mark ticked as left</button><button class="btn" onclick="closeModal()">Cancel</button></div>`)}
+async function saveLeftBulk(){const ids=[...document.querySelectorAll('#lvL input:checked')].map(i=>i.value);if(!ids.length)return toast('Tick at least one person','err');
+  const ch=ids.map(id=>{const p=personById(id);const rg=bkRangeOf(p);return Object.assign({},p,{left:true,leftOn:rg?rg[1]:todayISO(),active:false})});
+  await Store.putMany('people',ch);await audit('Employees left',ch.map(p=>p.name).join(', '));closeModal();toast(`${ch.length} marked as left`);render()}
+async function undoLeft(pid){const p=personById(pid);if(!confirm(`Bring ${p.name} back as a current employee?`))return;const q=Object.assign({},p,{left:false,active:true});delete q.leftOn;await Store.put('people',q);await audit('Employee re-activated',p.name);render()}
 
 start();
 </script>
