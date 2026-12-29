@@ -599,6 +599,7 @@ html[data-theme="dark"] .oc li::before,html[data-theme="dark"] .oc li::after,htm
 .oc-acts{display:flex;gap:10px;white-space:nowrap}.oc-acts .oc-mv{white-space:nowrap}.oc-mv.lft{color:#C2541B}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+.bar i{background:#2B2A8C!important}.bar i.mid{background:#F5B27A!important}.bar i.lo{background:#E87B25!important}
 </style>
 </head>
 <body>
@@ -1006,7 +1007,7 @@ function render(){AGG={};_cfg=null;CFG();CHART_CFG=[];CHARTS.forEach(c=>{try{c.d
   $('#app').innerHTML=body;if(!canEdit(TAB))document.querySelectorAll('#app .adm').forEach(e=>e.remove());afterRender()}
 function pageHead(t,extra){const [h,p]=PAGE_INFO[t]||['',''];
   return `<div class="page-head"><div><p class="ph-eyebrow">Created by ERP Team Saravanan</p><h1>${h}</h1><p>${p}</p></div><div class="ph-actions">${extra||''}
-   ${ME.role==='admin'&&t!=='upload'?`<button type="button" class="btn btn-accent" onclick="go('upload')">${SVG(IC.plus)}<span>Upload reports</span></button>`:''}</div></div>`}
+   ${ME.role==='admin'&&t==='dash'?`<button type="button" class="btn btn-accent" onclick="go('upload')">${SVG(IC.plus)}<span>Upload reports</span></button>`:''}</div></div>`}
 function filterBar(extra){const sc=ME.role==='user';
   return `<div class="filter-bar"><div class="filter-field"><label>Month</label><select aria-label="Month" onchange="UI.month=this.value;render()">${monthOptions(UI.month)}</select></div>
    ${sc?'':`<div class="filter-field"><label>Team</label><select aria-label="Team" onchange="UI.team=this.value;render()">${teamOptions(UI.team)}</select></div>`}${extra||''}
@@ -1079,6 +1080,7 @@ function rHome(){
   const C=chartEl();const N=A.nodes;const gms=[];A.teams.forEach(tk=>N[tk].kids.forEach(gk=>gms.push(N[gk])));
   const rows=[];gms.forEach(g=>g.kids.forEach(ak=>{const a=N[ak];rows.push({n:a.id===g.id?pname(g.id)+' (direct)':pname(a.id),t:a.tV,a:a.aV,key:ak})}));rows.sort((x,y)=>y.t+y.a-x.t-x.a);
   const KI={};DRILL.keys.forEach((k,i)=>KI[k]=i);
+  h+=levelTable(A,KI,M);
   h+=secTitle('Team performance',true)+`<div class="chart-grid">`+chartBox('Achieved vs target by AGM (₹ Cr)',barCfg(rows.map(r=>r.n),[{label:'Target',data:rows.map(r=>+r.t.toFixed(2)),backgroundColor:C.muted},{label:'Achieved',data:rows.map(r=>+r.a.toFixed(2)),backgroundColor:C.or}],{h:1,fmt:crFmt,click:(e,el)=>{if(el[0])drill('n',KI[rows[el[0].index].key],'ach')}}),'tall','Tap a bar to see the bookings behind it.')
     +chartBox(`Cumulative achievement in ${monthLabel(M)} (₹ Cr)`,cumCfg(A.bks,T.tV,M,C),'tall',T.tV?'Dashed line = even pace to the month’s target.':'')+`</div>`;
   const P=DRILL.P.filter(p=>p.aU||p.tV).slice(0,15);
@@ -2422,6 +2424,24 @@ function verifyScreen(u){const sent=sessionStorage.getItem('mpVerSent')===u.emai
    <p class="small mu" id="verMsg" style="margin-top:12px">Can't find it? Check the Spam / Junk folder.</p></div>`;$('#gate').hidden=false}
 async function verifyResend(){try{await auth.currentUser.sendEmailVerification();$('#verMsg').textContent='Link sent again to '+auth.currentUser.email}catch(e){$('#verMsg').textContent=e.code==='auth/too-many-requests'?'Too many requests — please wait a few minutes.':e.message}}
 async function verifyDone(){const u=auth.currentUser;await u.reload();if(!auth.currentUser.emailVerified){$('#verMsg').textContent='Not verified yet — click the link in the email first.';return}await auth.currentUser.getIdToken(true);location.reload()}
+
+
+/* ---------- Management dashboard: GM / AGM / FLS target vs achieved vs yet ---------- */
+function levelTable(A,KI,M){const N=A.nodes;const L=UI.lvl||'gm';const lv={gm:1,agm:2,fls:3}[L];
+  const teamOfKey=k=>{let n=N[k];while(n&&n.parent)n=N[n.parent];return n?n.id:''};
+  const rows={};Object.entries(N).forEach(([k,n])=>{if(n.level!==lv||!n.id)return;if(lv===2&&N[n.parent]&&N[n.parent].id===n.id)return;
+    const r=rows[n.id]=rows[n.id]||{id:n.id,keys:[],teams:new Set(),tV:0,aV:0,tU:0,aU:0,cU:0,bU:0,bA:0};r.keys.push(k);r.teams.add(teamOfKey(k));['tV','aV','tU','aU','cU','bU','bA'].forEach(f=>r[f]+=n[f]||0)});
+  const R=Object.values(rows).sort((x,y)=>(y.tV-x.tV)||(y.aV-x.aV));const tot=R.reduce((s,r)=>{['tV','aV','tU','aU'].forEach(f=>s[f]+=r[f]);s.yV+=Math.max(r.tV-r.aV,0);s.yU+=Math.max(r.tU-r.aU,0);return s},{tV:0,aV:0,tU:0,aU:0,yV:0,yU:0});
+  const pace=M===curMonth()?paceOf(M):(M<curMonth()?1:0);
+  const st=r=>{const p=pctOf(r);if(p==null)return '<span class="badge mu">No target</span>';if(p>=1)return '<span class="badge gr">Achieved</span>';if(p>=pace-1e-9)return '<span class="badge gr">On track</span>';return '<span class="badge or">Behind</span>'};
+  const lbl={gm:'GM',agm:'AGM / DGM',fls:'Salesperson (FLS)'}[L];
+  const onTrack=R.filter(r=>{const p=pctOf(r);return p!=null&&p>=pace-1e-9}).length;
+  return secTitle('Target vs achieved by GM, AGM and FLS',true)+`<div class="table-card"><div class="row" style="justify-content:space-between;padding:14px 16px;flex-wrap:wrap;gap:10px">
+    <div class="toggle-tabs">${[['gm','GM'],['agm','AGM'],['fls','FLS']].map(([k,l])=>`<button type="button" class="toggle-tab ${L===k?'active':''}" onclick="UI.lvl='${k}';render()">${l}-wise</button>`).join('')}</div>
+    <span class="small mu">${R.length} ${lbl}(s) · ${onTrack} on track or achieved · ${monthLabel(M)}</span></div>
+   <div class="tw" style="max-height:520px;border:0"><table class="stack"><thead><tr><th>${lbl}</th><th>Team</th><th class="n">Target ₹ Cr</th><th class="n">Achieved ₹ Cr</th><th class="n">Yet to achieve ₹ Cr</th><th class="n">Units T / A / Yet</th><th style="min-width:150px">Achievement</th><th>Status</th></tr></thead><tbody>
+   ${R.map(r=>{const y=Math.max(r.tV-r.aV,0),yu=Math.max(r.tU-r.aU,0);return `<tr style="cursor:pointer" onclick="drill('n',${KI[r.keys[0]]},'ach')" title="Click to see the bookings"><td><b>${esc(pname(r.id))}</b></td><td class="small">${esc([...r.teams].filter(Boolean).join(', '))}</td><td class="n">${f2(r.tV)}</td><td class="n">${f2(r.aV)}</td><td class="n" style="${y>0?'color:#C2541B;font-weight:600':''}">${f2(y)}</td><td class="n">${r.tU} / ${r.aU} / ${yu}</td><td>${barCell(r.aV,r.tV)}</td><td>${st(r)}</td></tr>`}).join('')||`<tr><td colspan="8" class="mu">No ${lbl} targets or bookings for ${monthLabel(M)}.</td></tr>`}
+   ${R.length?`<tr class="tot"><td colspan="2">Total</td><td class="n">${f2(tot.tV)}</td><td class="n">${f2(tot.aV)}</td><td class="n">${f2(tot.yV)}</td><td class="n">${tot.tU} / ${tot.aU} / ${tot.yU}</td><td>${barCell(tot.aV,tot.tV)}</td><td></td></tr>`:''}</tbody></table></div></div>`}
 
 start();
 </script>
