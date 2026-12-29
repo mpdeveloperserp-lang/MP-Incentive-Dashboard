@@ -922,7 +922,6 @@ const NAV=[
   {id:'me',label:'My dashboard',short:'Me',icon:'home',dock:1},
   {id:'perf',label:'Performance',icon:'users'},
   {group:'Sales'},
-  {id:'bookings',label:'Bookings',icon:'card',dock:1},
   {id:'stock',label:'Stock',icon:'building',dock:1},
   {group:'Planning'},
   {id:'targets',label:'Targets',icon:'target'},
@@ -998,11 +997,15 @@ function alerts(){const out=[];const M=curMonth();if(ME.role!=='admin')return ou
   const sc=scopeSet(M);const nc=DB.bookings.filter(b=>b.cancelledOn&&b.cancelledOn>=isoOf(new Date(Date.now()-14*864e5))&&!b.hiddenCancel&&bkInScope(b,sc)).length;
   if(nc)out.push({ic:'xcircle',t:`<b>${nc}</b> booking(s) cancelled in the last 14 days`,go:"UI.bkStatus='cancelled';go('bookings')"});
   return out}
-function go(t){closePops();TAB=t;render();const m=$('#main');if(m)m.scrollTop=0}
+function go(t,noPush){closePops();if(t!==TAB||UI.arEdit){UI.arEdit=null;UI.arSel=null}TAB=t;if(!noPush){try{history.pushState({tab:t},'','#'+t)}catch(e){}}render();const m=$('#main');if(m)m.scrollTop=0}
+function openRole(id){UI.arEdit=id;UI.arSel=null;try{history.pushState({tab:'access',ar:id},'','#access/'+id)}catch(e){}render();const m=$('#main');if(m)m.scrollTop=0}
+function closeRole(){if(history.state&&history.state.ar){history.back()}else{UI.arEdit=null;UI.arSel=null;_roleForm=null;render()}}
+window.addEventListener('popstate',e=>{const st=e.state||{};const h=(location.hash||'').slice(1).split('/');const tab=st.tab||(h[0]&&TABS.some(x=>x[0]===h[0])?h[0]:null);if(!tab)return;
+  closeModal&&$('#modal').style.display==='flex'&&closeModal();closePops();TAB=tab;UI.arEdit=st.ar||(tab==='access'&&h[1])||null;UI.arSel=null;_roleForm=null;render()});
 let CHARTS=[],CHART_CFG=[];
 function render(){AGG={};_cfg=null;CFG();CHART_CFG=[];CHARTS.forEach(c=>{try{c.destroy()}catch(e){}});CHARTS=[];
-  if(TAB==='reports'||TAB==='staff')TAB='dash';if(access(TAB)==='none'){const f=TABS.find(t=>access(t[0])!=='none');TAB=f?f[0]:'me'}EDITING=canEdit(TAB);renderShell();
-  const f={dash:rHome,me:rMe,perf:rPerf,bookings:rBookings,stock:rStock,targets:rTargets,team:rTeam,users:rUsers,access:rAccess,masters:rMasters,upload:rUpload,audit:rAudit}[TAB]||rHome;
+  if(TAB==='reports'||TAB==='staff'||TAB==='bookings')TAB='dash';if(access(TAB)==='none'){const f=TABS.find(t=>access(t[0])!=='none');TAB=f?f[0]:'me'}EDITING=canEdit(TAB);renderShell();
+  const f={dash:rHome,me:rMe,perf:rPerf,stock:rStock,targets:rTargets,team:rTeam,users:rUsers,access:rAccess,masters:rMasters,upload:rUpload,audit:rAudit}[TAB]||rHome;
   let body=f();if(!['dash','perf','reports','me'].includes(TAB))body=pageHead(TAB)+body;
   $('#app').innerHTML=body;if(!canEdit(TAB))document.querySelectorAll('#app .adm').forEach(e=>e.remove());afterRender()}
 function pageHead(t,extra){const [h,p]=PAGE_INFO[t]||['',''];
@@ -1147,7 +1150,7 @@ function xTargets(){const rows=[['Month','Project','GM','AGM','Sales Person','Si
 function xPeople(){const rows=[['Month','Sales Person','AGM','GM','Target Units','Achieved Units','Target Cr','Achieved Cr','Achievement %','Cancelled']];rpMonths().forEach(m=>personRows(agg(m)).forEach(p=>{const q=pctOf(p);rows.push([m,pname(p.id),p.agm,p.gm,p.tU,p.aU,+f2(p.tV),+f2(p.aV),q==null?'':Math.round(q*100),p.cU])}));xl('MP_People_'+UI.month,[['People',rows]])}
 function xMonthly(){const rows=[['Month','Target Units','Achieved Units','Target Cr','Achieved Cr','Achievement %','Cancelled']];rpMonths().forEach(m=>{const t=agg(m).total;rows.push([m,t.tU,t.aU,+f2(t.tV),+f2(t.aV),t.tV?Math.round(t.aV/t.tV*100):'',t.cU])});xl('MP_Monthly_'+UI.month,[['Monthly',rows]])}
 
-function monthOptions(sel){const s=new Set(DB.bookings.map(b=>b.month).concat(DB.targets.map(t=>t.month)).concat([curMonth()]));return [...s].filter(Boolean).sort().reverse().map(m=>`<option value="${m}" ${m===sel?'selected':''}>${monthLabel(m)}</option>`).join('')}
+function monthOptions(sel){const s=new Set(DB.bookings.map(b=>b.month).concat(DB.targets.map(t=>t.month)).concat([curMonth()]));const al=ME.vis&&ME.vis.allow;return [...s].filter(Boolean).filter(m=>!al||m===sel||al(m)).sort().reverse().map(m=>`<option value="${m}" ${m===sel?'selected':''}>${monthLabel(m)}</option>`).join('')}
 function teamOptions(sel){return `<option value="">All teams</option>`+teamsList().map(t=>`<option ${t===sel?'selected':''}>${esc(t)}</option>`).join('')}
 function personOptions(sel,blank){return (blank?`<option value="">${blank}</option>`:'')+DB.people.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.name)}${p.shortName?' ('+esc(p.shortName)+')':''}</option>`).join('')}
 function openModal(html,cls){$('#mbox').className='box '+(cls||'');$('#mbox').innerHTML=html;$('#modal').style.display='flex'}
@@ -1661,7 +1664,7 @@ function syncBadge(on){let b=document.getElementById('syncB');if(!b){b=document.
    ========================================================= */
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').querySelector('thead tr');c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document.body,{childList:true,subtree:true});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
-async function start(){
+async function start(){try{const h=(location.hash||'').slice(1).split('/')[0];if(h&&TABS.some(x=>x[0]===h))TAB=h;history.replaceState({tab:TAB},'','#'+TAB)}catch(e){}
   if(DEMO){await Store.init();ME.pages=ALL_EDIT;ME.allProj=true;await loadStarter(true);await loadTeamBTargets(true);await seedAppRoles();render();return}
   firebase.initializeApp(firebaseConfig);auth=firebase.auth();fs=firebase.firestore();try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){console.warn('offline cache off',e.code)}
   await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
@@ -1690,7 +1693,7 @@ async function login(){try{await auth.signInWithEmailAndPassword($('#lE').value.
 /* =========================================================
    MP SALES ERP — masters, page access, users, stock, staffing, dashboards
    ========================================================= */
-const PAGES=[['dash','Management dashboard'],['me','My dashboard'],['perf','Performance'],['bookings','Bookings'],['stock','Stock'],['targets','Targets'],['team','Team Structure'],['users','Employee List'],['access','App Roles'],['masters','Masters'],['upload','Upload reports'],['audit','Audit log']];
+const PAGES=[['dash','Management dashboard'],['me','My dashboard'],['perf','Performance'],['stock','Stock'],['targets','Targets'],['team','Team Structure'],['users','Employee List'],['access','App Roles'],['masters','Masters'],['upload','Upload reports'],['audit','Audit log']];
 const ALL_EDIT=Object.fromEntries(PAGES.map(p=>[p[0],'edit']));
 const DEF_CFG={
   profiles:{
@@ -1842,7 +1845,7 @@ function unitModal(id){const u=DB.units.find(x=>x.id===id);if(!u||!projOK(u.proj
   const row=(l,v)=>`<div class="ud-r"><span>${l}</span><b>${v}</b></div>`;const sq=v=>v?`${(+v).toLocaleString('en-IN',{maximumFractionDigits:2})} <span class="mu">Sq. Ft.</span>`:'<span class="mu">0</span>';
   openModal(`<div class="modal-header"><div><h3>View Unit Details — ${esc(u.project)} · ${esc(u.unit)}</h3><div class="modal-sub"><span class="ust" style="background:${s.color}">${esc(u.status)}</span> ${esc(u.sub)} · ${esc(u.floorLabel)}</div></div><button type="button" class="modal-close" aria-label="Close" onclick="closeModal()">×</button></div>
    <div class="modal-body" style="margin-top:0;padding-top:16px"><div class="ud">
-    <div class="ud-c"><h4>Basic Information</h4>${row('Project',esc(u.project))}${row('Sub Project',esc(u.sub))}${row('Unit / Apartment No.',`${esc(u.unit)} <a href="#ud-h" style="font-weight:400">View history</a>`)}${row('Fl.No / St.No',esc(u.floorLabel))}${row('Unit Type',esc(u.type||'—'))}${row('UDI',sq(u.udi))}
+    <div class="ud-c"><h4>Basic Information</h4>${row('Project',esc(u.project))}${row('Sub Project',esc(u.sub))}${row('Unit / Apartment No.',`${esc(u.unit)} <a href="#" onclick="event.preventDefault();document.getElementById('ud-h').scrollIntoView({behavior:'smooth'})" style="font-weight:400">View history</a>`)}${row('Fl.No / St.No',esc(u.floorLabel))}${row('Unit Type',esc(u.type||'—'))}${row('UDI',sq(u.udi))}
       ${row('Saleable (Super) Area',sq(u.sba))}${row('Built-up Area',sq(u.built))}${row('Carpet Area',sq(u.carpet))}${row('Terrace Area',sq(u.terrace))}${row('Status',esc(u.status))}</div>
     <div class="ud-c">${canPrice()?`<h4>Pricing</h4>${row('Net Amount (LSP)',u.listed?'₹'+Math.round(u.listed).toLocaleString('en-IN'):'—')}${row('Unit rate per sq ft',rateOf(u)?'₹'+Math.round(rateOf(u)).toLocaleString('en-IN')+'':'—')}`:''}
       <h4>${canCust()?'Customer':'Booking'}</h4>${canCust()?row('Customer',esc(u.customer||'—'))+row('Customer Code',esc(u.custCode||'—')):''}${row('Booking Date',u.bookingDate?fmtDate(u.bookingDate):'—')}${row('Allotment Date',u.allotDate?fmtDate(u.allotDate):'—')}
@@ -2179,20 +2182,22 @@ function rAccess(){if(UI.arEdit)return roleEditor(UI.arEdit);const ed=canEdit('a
   const L=DB.approles.slice().sort((a,b)=>a.name.localeCompare(b.name)).filter(r=>!q||norm(r.name+' '+(r.desc||'')).includes(q));
   const cnt=id=>DB.people.filter(p=>(p.appRoles||[]).includes(id)).length+DB.users.filter(u=>!u.personId&&(u.appRoles||[]).includes(id)).length;
   return `<div class="filter-bar"><div class="filter-field"><label>Application role</label><input value="${esc(UI.arq||'')}" placeholder="Type to search" oninput="UI.arq=this.value;clearTimeout(window._arT);window._arT=setTimeout(()=>{render();const i=document.querySelector('.filter-bar input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)"></div>
-   ${ed?`<button class="btn btn-accent" onclick="UI.arEdit='_new';render()">${SVG(IC.plus)}Create Application Role</button>`:''}</div>
+   ${ed?`<button class="btn btn-accent" onclick="openRole('_new')">${SVG(IC.plus)}Create Application Role</button>`:''}</div>
    <div class="table-card"><div class="tw" style="max-height:none;border:0"><table><thead><tr><th>Application Roles</th><th>Description</th><th>Pages</th><th>Data scope</th><th>Data visibility</th><th class="n">Users</th></tr></thead><tbody>
-   ${L.map(r=>{const n=Object.keys(r.pages||{}).length;return `<tr style="cursor:pointer" onclick="UI.arEdit='${r.id}';render()"><td><a href="#" onclick="return false"><b>${esc(r.name)}</b></a></td><td class="small">${esc(r.desc||'')}</td><td>${r.admin?'<span class="badge or">All · edit</span>':`<span class="badge">${n} page(s)</span>`}</td><td class="small">${r.admin?'All data':esc((SCOPES.find(s=>s[0]===r.scope)||SCOPES[1])[1].split(' (')[0])}</td><td class="small">${r.admin?'Everything':[(HIST_OPTS.find(x=>x[0]===(r.hist||'all'))||HIST_OPTS[0])[1].replace(' (Apr–Mar)','').replace('Last N months','Last '+(r.histN||3)+' months'),r.stockSt&&r.stockSt.length?r.stockSt.length+' stock status(es)':'',r.stockPrice===false?'no prices':'',r.stockCust===false?'no customers':''].filter(Boolean).join(' · ')}</td><td class="n">${cnt(r.id)}</td></tr>`}).join('')||'<tr><td colspan="6" class="mu">No application roles yet.</td></tr>'}</tbody></table></div></div>`}
+   ${L.map(r=>{const n=Object.keys(r.pages||{}).length;return `<tr style="cursor:pointer" onclick="openRole('${r.id}')"><td><a href="#" onclick="return false"><b>${esc(r.name)}</b></a></td><td class="small">${esc(r.desc||'')}</td><td>${r.admin?'<span class="badge or">All · edit</span>':`<span class="badge">${n} page(s)</span>`}</td><td class="small">${r.admin?'All data':esc((SCOPES.find(s=>s[0]===r.scope)||SCOPES[1])[1].split(' (')[0])}</td><td class="small">${r.admin?'Everything':[r.hist==='fys'?(r.fys||[]).map(Number).sort().map(fyLabel).join(', '):r.hist==='range'?((r.hfrom?monthLabel(r.hfrom):'start')+' – '+(r.hto?monthLabel(r.hto):'now')):(HIST_OPTS.find(x=>x[0]===(r.hist||'all'))||HIST_OPTS[0])[1].replace(' (Apr–Mar)','').replace('Last N months','Last '+(r.histN||3)+' months'),r.stockSt&&r.stockSt.length?r.stockSt.length+' stock status(es)':'',r.stockPrice===false?'no prices':'',r.stockCust===false?'no customers':''].filter(Boolean).join(' · ')}</td><td class="n">${cnt(r.id)}</td></tr>`}).join('')||'<tr><td colspan="6" class="mu">No application roles yet.</td></tr>'}</tbody></table></div></div>`}
 function roleEditor(id){const ed=canEdit('access');let r=id==='_new'?{name:'',desc:'',pages:{me:'view'},scope:'team',allProjects:false,admin:false}:roleById(id);if(!r){UI.arEdit=null;return rAccess()}
-  if(_roleForm&&_roleForm.id===id)r=Object.assign({},r,{name:_roleForm.n,desc:_roleForm.d,admin:_roleForm.a,scope:_roleForm.s,allProjects:_roleForm.p==='all',pages:_roleForm.pages,hist:_roleForm.hist,histN:_roleForm.histN,stockSt:_roleForm.stockSt,stockPrice:_roleForm.stockPrice,stockCust:_roleForm.stockCust});else _roleForm=null;
+  if(_roleForm&&_roleForm.id===id)r=Object.assign({},r,{name:_roleForm.n,desc:_roleForm.d,admin:_roleForm.a,scope:_roleForm.s,allProjects:_roleForm.p==='all',pages:_roleForm.pages,hist:_roleForm.hist,histN:_roleForm.histN,fys:_roleForm.fys,hfrom:_roleForm.hfrom,hto:_roleForm.hto,stockSt:_roleForm.stockSt,stockPrice:_roleForm.stockPrice,stockCust:_roleForm.stockCust});else _roleForm=null;
   const inR=new Set(DB.people.filter(p=>(p.appRoles||[]).includes(id)).map(p=>p.id));UI.arSel=UI.arSel&&UI.arSel.id===id?UI.arSel:{id,set:inR};
   const grp=UI.arGrp||'';const all=DB.people.filter(p=>p.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
-  return `<div class="row" style="margin-bottom:14px"><button class="btn" onclick="UI.arEdit=null;UI.arSel=null;render()">← Application Role List</button></div>
+  return `<div class="row" style="margin-bottom:14px"><button class="btn" onclick="closeRole()">← Back to Application Role List</button></div>
   <div class="card"><h3>Role Definition</h3><div class="grid2"><label class="f">Role Name *<input id="rN" value="${esc(r.name)}" ${ed?'':'disabled'}></label><label class="f">Role Description<input id="rD" value="${esc(r.desc||'')}" ${ed?'':'disabled'}></label></div>
    <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="rA" ${r.admin?'checked':''} onchange="document.getElementById('rRest').style.display=this.checked?'none':''"> <b>System admin role</b> <span class="small mu">— every page with edit, all data and all projects</span></label>
    <div id="rRest" style="${r.admin?'display:none':''}"><div class="grid2"><label class="f">Data scope<select id="rS">${SCOPES.map(([k,l])=>`<option value="${k}" ${r.scope===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
     <h4>System access (pages)</h4>${pageGrid(r.pages)}
-    <h4>Data visibility</h4><div class="grid2"><label class="f">Sales &amp; dashboard history (bookings, targets, dashboards)<select id="rH" onchange="document.getElementById('rHNw').style.display=this.value==='last'?'':'none'">${HIST_OPTS.map(([k,l])=>`<option value="${k}" ${(r.hist||'all')===k?'selected':''}>${l}</option>`).join('')}</select></label>
-     <label class="f" id="rHNw" style="${(r.hist||'all')==='last'?'':'display:none'}">Number of months (including this month)<input id="rHN" type="number" min="1" max="36" value="${r.histN||3}"></label></div>
+    <h4>Data visibility</h4><div class="grid2"><label class="f">Sales &amp; dashboard history (bookings, targets, dashboards)<select id="rH" onchange="['last','fys','range'].forEach(k=>{const e=document.getElementById('rHx_'+k);if(e)e.style.display=this.value===k?'':'none'})">${HIST_OPTS.map(([k,l])=>`<option value="${k}" ${(r.hist||'all')===k?'selected':''}>${l}</option>`).join('')}</select></label>
+     <div><label class="f" id="rHx_last" style="${(r.hist||'all')==='last'?'':'display:none'}">Number of months (including this month)<input id="rHN" type="number" min="1" max="36" value="${r.histN||3}"></label>
+      <div class="f" id="rHx_fys" style="${r.hist==='fys'?'':'display:none'}"><span class="small" style="font-weight:600">Financial years this role can see</span><div class="chips" style="margin-top:6px">${fyChoices().map(y=>`<label class="chip" style="font-size:12.5px;padding:4px 10px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" class="rFy" value="${y}" ${(r.fys||[]).map(Number).includes(y)?'checked':''}>${fyLabel(y)}${y===fyOf(curMonth())?' (current)':''}</label>`).join('')}</div></div>
+      <div class="grid2" id="rHx_range" style="${r.hist==='range'?'':'display:none'}"><label class="f">From month<input type="month" id="rHF" value="${esc(r.hfrom||'')}"></label><label class="f">To month <span class="small mu">(blank = up to now and future)</span><input type="month" id="rHT" value="${esc(r.hto||'')}"></label></div></div></div>
     <div class="f" style="margin-top:6px"><span class="small" style="font-weight:600">Stock — unit statuses this role can see</span><div class="chips" style="margin-top:6px">${CFG().statuses.map(x=>`<label class="chip" style="font-size:12.5px;padding:4px 10px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" class="rSt" value="${esc(x.name)}" ${!r.stockSt||!r.stockSt.length||r.stockSt.some(y=>norm(y)===norm(x.name))?'checked':''}><i style="width:12px;height:12px;border-radius:3px;background:${x.color};display:inline-block"></i>${esc(x.name)}</label>`).join('')}</div></div>
     <label class="f" style="flex-direction:row;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="rSP" ${r.stockPrice!==false?'checked':''}> Show prices in Stock (Net Amount LSP, rate per sq ft, stock value)</label>
     <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="rSC" ${r.stockCust!==false?'checked':''}> Show customer name and code in Stock</label>
@@ -2202,9 +2207,9 @@ function roleEditor(id){const ed=canEdit('access');let r=id==='_new'?{name:'',de
     <div class="dual-b"><button type="button" class="btn btn-accent sm" title="Add selected" onclick="dualMove(1)">›</button><button type="button" class="btn btn-accent sm" title="Remove selected" onclick="dualMove(0)">‹</button><button type="button" class="btn sm" title="Add all shown" onclick="dualMove(1,true)">»</button><button type="button" class="btn sm" title="Remove all" onclick="dualMove(0,true)">«</button></div>
     <div><div class="dual-h">Selected Users (${UI.arSel.set.size})</div><select multiple id="duR" ondblclick="dualMove(0)">${[...UI.arSel.set].map(personById).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}">${esc(p.name)}${p.code?' · '+esc(p.code):''}${p.group?' · '+esc(p.group):''}</option>`).join('')}</select></div></div>
    <p class="small mu">Select names and press › to add or ‹ to remove (double-click also works). Hold Ctrl / Shift to pick several. Employees without a Mail ID are mapped too, but can only sign in once they have one.</p></div>
-  ${ed?`<div class="row" style="justify-content:center;margin:6px 0 24px"><button class="btn btn-accent" onclick="saveRole('${id}')">Submit</button><button class="btn" onclick="UI.arEdit=null;UI.arSel=null;render()">Cancel</button>${id!=='_new'?`<button class="btn rd" onclick="delRole('${id}')">Delete role</button>`:''}</div>`:''}`}
+  ${ed?`<div class="row" style="justify-content:center;margin:6px 0 24px"><button class="btn btn-accent" onclick="saveRole('${id}')">Submit</button><button class="btn" onclick="closeRole()">Cancel</button>${id!=='_new'?`<button class="btn rd" onclick="delRole('${id}')">Delete role</button>`:''}</div>`:''}`}
 let _roleForm=null;
-function keepRoleForm(){_roleForm={id:UI.arEdit,n:$('#rN').value,d:$('#rD').value,a:$('#rA').checked,s:$('#rS').value,p:'all',pages:readGrid($('#rRest').querySelector('.pg-grid').parentNode),hist:$('#rH').value,histN:$('#rHN').value,stockSt:(()=>{const st=[...document.querySelectorAll('.rSt')];const on=st.filter(i=>i.checked).map(i=>i.value);return on.length===st.length?[]:on})(),stockPrice:$('#rSP').checked,stockCust:$('#rSC').checked}}
+function keepRoleForm(){_roleForm={id:UI.arEdit,n:$('#rN').value,d:$('#rD').value,a:$('#rA').checked,s:$('#rS').value,p:'all',pages:readGrid($('#rRest').querySelector('.pg-grid').parentNode),hist:$('#rH').value,histN:$('#rHN').value,fys:[...document.querySelectorAll('.rFy:checked')].map(i=>+i.value),hfrom:$('#rHF').value,hto:$('#rHT').value,stockSt:(()=>{const st=[...document.querySelectorAll('.rSt')];const on=st.filter(i=>i.checked).map(i=>i.value);return on.length===st.length?[]:on})(),stockPrice:$('#rSP').checked,stockCust:$('#rSC').checked}}
 function dualFilter(q){q=norm(q);['#duL','#duR'].forEach(s=>[...$(s).options].forEach(o=>o.hidden=!!q&&!norm(o.textContent).includes(q)))}
 function dualMove(add,all){const from=$(add?'#duL':'#duR');const opts=[...from.options].filter(o=>all?!o.hidden:o.selected);if(!opts.length)return toast('Select a name first','err');
   opts.forEach(o=>add?UI.arSel.set.add(o.value):UI.arSel.set.delete(o.value));keepRoleForm();render()}
@@ -2212,17 +2217,19 @@ async function saveRole(id){const name=$('#rN').value.trim();if(!name)return toa
   const isNew=id==='_new';const rid=isNew?'r_'+uid():id;const admin=$('#rA').checked;
   const r=Object.assign({},isNew?{}:roleById(id),{id:rid,name,desc:$('#rD').value.trim(),admin,scope:admin?'all':$('#rS').value,allProjects:true,pages:admin?{}:readGrid($('#rRest').querySelector('.pg-grid').parentNode),at:nowISO(),by:ME.email});
   if(!admin){const st=[...document.querySelectorAll('.rSt')];const on=st.filter(i=>i.checked).map(i=>i.value);if(!on.length)return toast('Tick at least one stock status','err');
-    Object.assign(r,{hist:$('#rH').value,histN:Math.max(1,Math.min(36,+$('#rHN').value||3)),stockSt:on.length===st.length?[]:on,stockPrice:$('#rSP').checked,stockCust:$('#rSC').checked})}
+    const hv=$('#rH').value,fys=[...document.querySelectorAll('.rFy:checked')].map(i=>+i.value),hf=$('#rHF').value,ht=$('#rHT').value;
+    if(hv==='fys'&&!fys.length)return toast('Tick at least one financial year','err');if(hv==='range'&&!hf&&!ht)return toast('Enter a From or To month','err');if(hv==='range'&&hf&&ht&&hf>ht)return toast('From month is after To month','err');
+    Object.assign(r,{hist:hv,fys,hfrom:hf,hto:ht,histN:Math.max(1,Math.min(36,+$('#rHN').value||3)),stockSt:on.length===st.length?[]:on,stockPrice:$('#rSP').checked,stockCust:$('#rSC').checked})}
   if(!admin&&!Object.keys(r.pages).length)return toast('Give the role at least one page','err');
   if(!isNew&&roleById(id).admin&&!admin&&!DB.approles.some(x=>x.id!==id&&x.admin))if(!confirm('This is the only admin role. Continue?'))return;
   await Store.put('approles',r);const sel=UI.arSel.set;const ch=[];
   DB.people.forEach(p=>{const has=(p.appRoles||[]).includes(id)||(isNew&&false);const want=sel.has(p.id);if(want&&!(p.appRoles||[]).includes(rid))ch.push(Object.assign({},p,{appRoles:(p.appRoles||[]).concat([rid])}));else if(!want&&(p.appRoles||[]).includes(rid))ch.push(Object.assign({},p,{appRoles:p.appRoles.filter(x=>x!==rid)}))});
   if(ch.length)await Store.putMany('people',ch);for(const p of ch)await syncUserDoc(p.id);
   await audit(isNew?'App role created':'App role saved',`${name}: ${admin?'admin':Object.keys(r.pages).length+' pages, '+r.scope} · ${sel.size} user(s)`);
-  await resyncUsers();UI.arEdit=null;UI.arSel=null;_roleForm=null;toast(`Saved · ${ch.length} mapping change(s)`);render()}
+  await resyncUsers();_roleForm=null;toast(`Saved · ${ch.length} mapping change(s)`);closeRole()}
 async function delRole(id){const r=roleById(id);const ppl=DB.people.filter(p=>(p.appRoles||[]).includes(id));if(!confirm(`Delete role "${r.name}"? ${ppl.length} employee(s) will lose it.`))return;
   const ch=ppl.map(p=>Object.assign({},p,{appRoles:p.appRoles.filter(x=>x!==id)}));if(ch.length)await Store.putMany('people',ch);await Store.del('approles',id);for(const p of ch)await syncUserDoc(p.id);
-  await resyncUsers();await audit('App role deleted',r.name);UI.arEdit=null;UI.arSel=null;render()}
+  await resyncUsers();await audit('App role deleted',r.name);closeRole()}
 
 /* =========================================================
    STAFFING — "Staffing" list + "Bulk Staffing" (Role Wise Staffing, Project / Sub Project)
@@ -2352,22 +2359,27 @@ function ocFind(name){const p=personByName(name)||DB.people.find(x=>norm(x.name)
 
 
 /* ---------- Data visibility per App Role (decided by admin) ---------- */
-const HIST_OPTS=[['all','All months and years'],['fy','Current financial year only (Apr–Mar)'],['last','Last N months'],['month','Current month only']];
+const HIST_OPTS=[['all','All months and years'],['fy','Current financial year only (Apr–Mar)'],['fys','Selected financial years'],['range','Custom month range (from – to)'],['last','Last N months'],['month','Current month only']];
 function fyStart(M){const [y,m]=M.split('-').map(Number);return (m>=4?y:y-1)+'-04'}
+function fyOf(M){const [y,m]=M.split('-').map(Number);return m>=4?y:y-1}
+function fyLabel(y){return 'FY '+y+'-'+String((y+1)%100).padStart(2,'0')}
+function fyChoices(){const src=(VIS_FULL?VIS_FULL.b:DB.bookings).map(b=>b.month).concat((VIS_FULL?VIS_FULL.t:DB.targets).map(t=>t.month)).concat([curMonth()]).filter(Boolean);const s=new Set(src.map(fyOf));return [...s].sort((a,b)=>b-a)}
+function histAllow(r){const h=r.hist||'all';if(h==='fys'){const L=(r.fys||[]).map(Number);return m=>L.includes(fyOf(m))}if(h==='range'){const f=r.hfrom||'',t=r.hto||'';return m=>(!f||m>=f)&&(!t||m<=t)}const mn=histMin(r);return m=>!mn||m>=mn}
 function histMin(r){const M=curMonth();const h=r.hist||'all';if(h==='all')return '';if(h==='fy')return fyStart(M);if(h==='month')return M;return monthsBack(M,Math.max(1,+r.histN||3))[0]}
 function visOf(u){const R=rolesOfUser(u||{});const admin=(u&&u.role==='admin')||R.some(r=>r.admin);
-  if(admin||!R.length)return {min:'',st:null,price:true,cust:true};
+  if(admin||!R.length)return {min:'',allow:null,st:null,price:true,cust:true};
+  const allows=R.map(histAllow);const allow=R.some(r=>(r.hist||'all')==='all')?null:(m=>allows.some(f=>f(m)));
   let min=null,st=new Set(),allSt=false,price=false,cust=false;
   R.forEach(r=>{const m=histMin(r);min=min===null?m:(m<min?m:min);if(!r.stockSt||!r.stockSt.length)allSt=true;else r.stockSt.forEach(x=>st.add(norm(x)));if(r.stockPrice!==false)price=true;if(r.stockCust!==false)cust=true});
-  return {min:min||'',st:allSt?null:st,price,cust}}
+  return {min:min||'',allow,st:allSt?null:st,price,cust}}
 let VIS_FULL=null;
 function applyVis(u){if(!VIS_FULL)VIS_FULL={b:DB.bookings,t:DB.targets,u:DB.units};
-  const v=ME.role==='admin'?{min:'',st:null,price:true,cust:true}:visOf(u);ME.vis=v;
-  DB.bookings=v.min?VIS_FULL.b.filter(b=>(b.month||'')>=v.min):VIS_FULL.b;
-  DB.targets=v.min?VIS_FULL.t.filter(t=>(t.month||'')>=v.min):VIS_FULL.t;
+  const v=ME.role==='admin'?{min:'',allow:null,st:null,price:true,cust:true}:visOf(u);ME.vis=v;
+  DB.bookings=v.allow?VIS_FULL.b.filter(b=>b.month&&v.allow(b.month)):VIS_FULL.b;
+  DB.targets=v.allow?VIS_FULL.t.filter(t=>t.month&&v.allow(t.month)):VIS_FULL.t;
   let U=v.st?VIS_FULL.u.filter(x=>v.st.has(norm(x.status))):VIS_FULL.u;
   if(!v.price||!v.cust)U=U.map(x=>Object.assign({},x,v.price?{}:{listed:0,msp:null},v.cust?{}:{customer:'',custCode:'',hist:(x.hist||[]).map(h=>Object.assign({},h,{c:'',pc:''}))}));
-  DB.units=U;if(v.min&&UI.month<v.min)UI.month=curMonth();if(v.min&&UI.tMonth&&UI.tMonth<v.min)UI.tMonth=curMonth()}
+  DB.units=U;if(v.allow){const ok=[...new Set(DB.bookings.map(b=>b.month).concat(DB.targets.map(t=>t.month)))].filter(Boolean).sort();const best=v.allow(curMonth())?curMonth():(ok.pop()||curMonth());if(!v.allow(UI.month))UI.month=best;if(UI.tMonth&&!v.allow(UI.tMonth))UI.tMonth=best}}
 function freshVis(){VIS_FULL=null}
 const canPrice=()=>!ME.vis||ME.vis.price!==false, canCust=()=>!ME.vis||ME.vis.cust!==false;
 
