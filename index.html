@@ -557,6 +557,40 @@ html[data-theme="dark"]{--surface:#1F2027;--surface-2:#23242C;--solid:#1F2027;--
 .oc-tg:hover{background:#E87B25}
 html[data-theme="dark"] .oc li::before,html[data-theme="dark"] .oc li::after,html[data-theme="dark"] .oc ul ul::before{border-color:#4B5263}
 @media print{.oc-wrap{max-height:none;overflow:visible}.oc-bar{display:none}}
+
+/* ---------- MP brand colours only: orange, blue, white ---------- */
+:root,html:not([data-theme="dark"]){--ch-navy:#E87B25;--ch-gold:#2B2A8C;--ch-teal:#6F7FD6;--ch-purple:#F5B27A;--ch-brick:#C2541B;--ch-muted:#D5D9E0}
+.hero-half{border:1px solid transparent;box-shadow:0 6px 18px rgba(20,22,60,.10)!important}
+.hero-half.avail{--c1:#F08A3C;--c2:#DD6A12;--glow:rgba(232,123,37,.18)}
+.hero-half.msp{--c1:#3B3AA6;--c2:#2B2A8C;--glow:rgba(43,42,140,.18)}
+.hero-half.sold{background:#FFFFFF!important;color:#2B2A8C!important;border-color:#D9DCEB!important}
+.hero-half.sold .lbl,.hero-half.sold .sub2,.hero-half.sold .big{color:#2B2A8C!important}
+.hero-half.sold .sub2{color:#5B6070!important}
+.hero-half.sold .hero-chip{background:#EEF0FA!important;color:#2B2A8C!important;border-color:#D9DCEB!important}
+.hero-half.sold .hero-bar{background:#EEF0FA!important}.hero-half.sold .hero-bar .fill{background:#E87B25!important}
+.hero-half::before,.hero-half::after{display:none!important}
+.ikpi::before{background:#E87B25!important}
+.ikpi.t2::before,.ikpi.t4::before{background:#2B2A8C!important}
+.ikpi.t3::before{background:#F5B27A!important}
+.ikpi.t5::before{background:#C2541B!important}
+.ikpi .mini i{background:#E87B25!important}.ikpi .mini i.ok{background:#2B2A8C!important}.ikpi .mini i.lo{background:#E87B25!important}
+
+/* ---------- Corporate look: navy for structure, orange for highlights ---------- */
+:root,html:not([data-theme="dark"]){--ch-gold-light:#9AA6E6}
+.sb-item.on{background:#2B2A8C!important;color:#fff!important;box-shadow:none!important}
+.sb-item.on svg{color:#fff!important}
+.sb-item.on .nb{background:#E87B25!important;color:#fff!important}
+.sb-item:not(.on):hover{background:#F2F3FA}
+.section-title.group h2{background:none!important;-webkit-background-clip:initial!important;background-clip:initial!important;color:#2B2A8C!important;font-size:19px}
+.section-title .line{background:#E3E6F0!important}
+.hero-half .big{text-shadow:none!important}
+.hero-half{border-radius:18px!important}
+.ikpi{border-radius:14px!important;box-shadow:0 1px 3px rgba(20,22,60,.06)!important}
+.ikpi .val{color:#1B1D3A}
+.chart-card,.card,.table-card,.filter-bar{box-shadow:0 1px 3px rgba(20,22,60,.06)!important}
+.btn-accent{box-shadow:none!important}
+.ph-eyebrow{color:#E87B25}
+.page-head h1{color:#1B1D3A}
 </style>
 </head>
 <body>
@@ -1033,7 +1067,7 @@ function rHome(){
     +chartBox(`Cumulative achievement in ${monthLabel(M)} (₹ Cr)`,cumCfg(A.bks,T.tV,M,C),'tall',T.tV?'Dashed line = even pace to the month’s target.':'')+`</div>`;
   const P=DRILL.P.filter(p=>p.aU||p.tV).slice(0,15);
   const stg={};A.bks.filter(b=>!b.cancelled).forEach(b=>stg[b.status]=(stg[b.status]||0)+1);const sl=Object.entries(stg).sort((a,b)=>b[1]-a[1]);
-  h+=secTitle('Projects',true)+`<div class="chart-grid">`+chartBox('Target vs achieved by project (₹ Cr)',barCfg(P.map(p=>p.name.replace(/ \*$/,'')),[{label:'Target',data:P.map(p=>+p.tV.toFixed(2)),backgroundColor:C.muted},{label:'Achieved',data:P.map(p=>+p.aV.toFixed(2)),backgroundColor:C.teal}],{fmt:crFmt,tick:v=>v,click:(e,el)=>{if(el[0])drill('p',DRILL.P.indexOf(P[el[0].index]),'ach')}}),'tall','Tap a bar to see the bookings for that project.')
+  h+=secTitle('Projects',true)+`<div class="chart-grid">`+chartBox('Target vs achieved by project (₹ Cr)',barCfg(P.map(p=>p.name.replace(/ \*$/,'')),[{label:'Target',data:P.map(p=>+p.tV.toFixed(2)),backgroundColor:C.muted},{label:'Achieved',data:P.map(p=>+p.aV.toFixed(2)),backgroundColor:C.or}],{fmt:crFmt,tick:v=>v,click:(e,el)=>{if(el[0])drill('p',DRILL.P.indexOf(P[el[0].index]),'ach')}}),'tall','Tap a bar to see the bookings for that project.')
     +chartBox('Live bookings by stage',{type:'doughnut',data:{labels:sl.map(x=>x[0]),datasets:[{data:sl.map(x=>x[1]),backgroundColor:[C.or,C.teal,C.blue,C.pu,C.gold,C.brick,C.muted],borderColor:css('--ch-card'),borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8}}}}},'tall')+`</div>`;
   h+=mgmtStock();
   return h;
