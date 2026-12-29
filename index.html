@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <script>
 // Theme is applied before the page paints (no white flash in dark mode). Saved per browser; first visit follows the OS setting.
-(function(){var t=null;try{t=localStorage.getItem('mpIncTheme')}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',t);if(navigator.webdriver)document.documentElement.classList.add('no-motion')})();
+(function(){var t=null;try{t=localStorage.getItem('mpIncTheme')}catch(e){}t='light';document.documentElement.setAttribute('data-theme',t);if(navigator.webdriver)document.documentElement.classList.add('no-motion')})();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MP Sales ERP</title>
@@ -134,7 +134,7 @@ body.dock-mode main{padding-bottom:110px}
 /* ---------- top bar ---------- */
 .topbar{position:relative;z-index:50;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 20px;background:rgba(255,255,255,.62);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%)}
 html[data-theme="dark"] .topbar{background:rgba(37,30,26,.62)}
-.crumb{display:flex;align-items:center;gap:8px;font-size:14.5px;color:var(--muted);white-space:nowrap;margin-right:auto}
+.crumb{flex:1;display:flex;align-items:center;gap:8px;font-size:14.5px;color:var(--muted);white-space:nowrap;margin-right:auto}
 .crumb i{font-style:normal;opacity:.7}.crumb b{color:var(--ink);font-weight:500}
 .tb-search{position:relative;display:flex;align-items:center;gap:10px;width:min(440px,38vw);height:44px;padding:0 14px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);transition:border-color .2s,box-shadow .2s}
 .tb-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
@@ -573,14 +573,10 @@ html[data-theme="dark"] .oc li::before,html[data-theme="dark"] .oc li::after,htm
 <div class="maincol">
   <div class="topbar" id="topbar">
     <div class="crumb"><span>MP Sales ERP</span><i>&rsaquo;</i><b id="crumbCur">Home</b></div>
-    <label class="tb-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input type="text" id="q" placeholder="Search a section, person, project or customer…" autocomplete="off" oninput="doSearch(this.value)" onfocus="doSearch(this.value)"><div id="sres" hidden></div></label>
-    <button type="button" class="tb-btn tb-plus" id="tbUpload" title="Upload reports" aria-label="Upload reports" onclick="go('upload')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
-    
-    <button type="button" class="tb-btn" id="themeToggle" title="Switch light / dark" aria-label="Switch between light and dark mode" onclick="toggleTheme()"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg></button>
     <button type="button" class="tb-logout" id="tbLogout" title="Logout" aria-label="Logout" onclick="doLogout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><span>Logout</span></button>
     <span class="tb-user" id="tbUser" data-pop role="button" tabindex="0" onclick="togglePop('appearPop',event)"></span>
     <div class="pop" id="appearPop" hidden style="right:12px">
-      <div class="pop-lbl">Appearance</div><div class="seg" data-seg="theme"><button type="button" data-v="dark" onclick="setSeg('theme','dark')">Dark</button><button type="button" data-v="light" onclick="setSeg('theme','light')">Light</button></div>
+      
       <div id="acctBox" style="margin-top:6px"></div>
     </div>
   </div>
@@ -908,7 +904,7 @@ function chg(cur,prev){if(!prev)return cur?{t:'new',c:'pos'}:{t:'—',c:''};cons
 function applyLayout(){try{localStorage.setItem('mpIncNav','sidebar')}catch(e){}const f=$('#appf');if(!f)return;const nav=store.get('mpIncNav','sidebar'),col=store.get('mpIncCollapsed','open');f.dataset.nav=nav;f.dataset.collapsed=col;document.body.classList.toggle('dock-mode',nav==='dock');syncSeg()}
 function syncSeg(){const v={theme:document.documentElement.getAttribute('data-theme')||'light',nav:store.get('mpIncNav','sidebar'),collapse:store.get('mpIncCollapsed','open')};
   document.querySelectorAll('.seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v[sg.dataset.seg])))}
-function setTheme(t){document.documentElement.setAttribute('data-theme',t);store.put('mpIncTheme',t);syncSeg();render()}
+function setTheme(t){t='light';document.documentElement.setAttribute('data-theme',t);store.put('mpIncTheme',t);syncSeg();render()}
 function toggleTheme(){setTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark')}
 function setSeg(k,v){if(k==='theme'){if((document.documentElement.getAttribute('data-theme')||'light')!==v)setTheme(v)}if(k==='nav')store.put('mpIncNav',v);if(k==='collapse'){store.put('mpIncCollapsed',v);store.put('mpIncNav','sidebar')}applyLayout()}
 function toggleSb(){store.put('mpIncCollapsed',store.get('mpIncCollapsed','open')==='collapsed'?'open':'collapsed');applyLayout()}
@@ -939,7 +935,7 @@ function renderShell(){
   $('#tbUser').innerHTML=`<span class="sb-av">${esc(initials(nm))}</span><span class="tb-user-t"><b>${esc(nm)}</b><small>${esc(rl)}</small></span>`;$('#tbUser').title=(ME.email||nm)+' — account & appearance';
   $('#sbFoot').innerHTML=`<span class="sb-av">${esc(initials(nm))}</span><span class="sb-foot-text"><b>${esc(nm)}</b><small>${esc(rl)}</small></span><button type="button" class="sb-logout" title="Logout" aria-label="Logout" onclick="event.stopPropagation();doLogout()">${IC_LOGOUT}</button>`;
   $('#crumbCur').textContent=(NAV.find(n=>n.id===TAB)||{}).label||'Home';
-  $('#tbUpload').style.display=ME.role==='admin'?'':'none';
+  
   const al=[];if(0){
   $('#bellPop').innerHTML=`<div class="pop-lbl">Alerts</div>${al.map(a=>`<div class="alert-i" onclick="closePops();${a.go}">${SVG(IC[a.ic])}<span>${a.t}</span></div>`).join('')||'<div class="small mu" style="padding:6px 4px">Nothing needs your attention.</div>'}`;}
   $('#acctBox').innerHTML=DEMO?`<div class="pop-lbl">View the app as</div>${viewAsSelect()}`:`<div class="pop-lbl">Account</div><div class="small mu" style="padding:0 4px 8px">${esc(ME.email)}</div><div class="row"><button class="btn sm" onclick="closePops();pwModal()">${SVG(IC.key)}Change password</button><button class="btn sm" onclick="doLogout()">${SVG(IC.logout)}Logout</button></div>`;
@@ -961,9 +957,6 @@ function render(){AGG={};_cfg=null;CFG();CHART_CFG=[];CHARTS.forEach(c=>{try{c.d
   $('#app').innerHTML=body;if(!canEdit(TAB))document.querySelectorAll('#app .adm').forEach(e=>e.remove());afterRender()}
 function pageHead(t,extra){const [h,p]=PAGE_INFO[t]||['',''];
   return `<div class="page-head"><div><p class="ph-eyebrow">Created by ERP Team Saravanan</p><h1>${h}</h1><p>${p}</p></div><div class="ph-actions">${extra||''}
-   <button type="button" class="icon-btn" id="wmToggle" title="Hide logo watermark" aria-label="Show or hide logo watermark" onclick="toggleWm()"><span class="i-eye">${SVG(IC.eye)}</span><span class="i-eyeoff">${SVG(IC.eyeoff)}</span></button>
-   <button type="button" class="icon-btn" title="Print / save as PDF" aria-label="Print" onclick="window.print()">${SVG(IC.printer)}</button>
-   ${['dash','perf','reports'].includes(t)?`<button type="button" class="icon-btn" title="Download (.xlsx)" aria-label="Download" onclick="${t==='reports'?'xMonthly()':'exportDash()'}">${SVG(IC.download)}</button>`:''}
    ${ME.role==='admin'&&t!=='upload'?`<button type="button" class="btn btn-accent" onclick="go('upload')">${SVG(IC.plus)}<span>Upload reports</span></button>`:''}</div></div>`}
 function filterBar(extra){const sc=ME.role==='user';
   return `<div class="filter-bar"><div class="filter-field"><label>Month</label><select aria-label="Month" onchange="UI.month=this.value;render()">${monthOptions(UI.month)}</select></div>
