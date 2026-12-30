@@ -1339,7 +1339,7 @@ function jsAttr(v){return esc(JSON.stringify(String(v)))} // a string literal th
 function slug(s){return String(s).replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,140)}
 async function doImport(){
   const f=$('#bkFile').files[0];if(!f)return toast('Choose the Excel file first','err');
-  try{const wb=await readWorkbook(f);const res=await importBookingsWB(wb);LAST_IMPORT=res;await audit('Bookings uploaded',`${f.name}: ${res.total} rows, ${res.added} new, ${res.updated} updated, ${res.newCancel} newly cancelled`);toast('Upload complete');render()}
+  try{const wb=await readWorkbook(f);const res=await importBookingsWB(wb);LAST_IMPORT=res;await audit('Bookings uploaded',`${f.name}: ${res.total} rows, ${res.added} new, ${res.updated} updated, ${res.newCancel} newly cancelled${res.removed?', '+res.removed+' removed (not in ERP report)':''}`);toast('Upload complete');render()}
   catch(e){console.error(e);toast('Upload failed: '+e.message,'err')}
 }
 async function importBookingsWB(wb){
@@ -1370,7 +1370,14 @@ async function importBookingsWB(wb){
     else{if(!dup)R.added++;b.firstSeen=todayISO();b.cancelledOn='';b.stamp=computeStamp(b)}
     out.set(b.id,b)}
   const arr=[...out.values()];arr.forEach(b=>b.stamp.ok?R.stamped++:R.unst++);
-  const gone=[...new Set(legacy)].filter(id=>!out.has(id));if(gone.length)await Store.delMany('bookings',gone);
+  // The ERP report is the master copy. Remove saved bookings that it no longer has:
+  //  - an older copy of the same unit booking (same project, sub project, unit and date, saved under a different customer code or name)
+  //  - any other booking dated inside the period this report covers that the report no longer lists
+  const nat=b=>norm(b.project+'|'+(b.subProject||'')+'|'+b.unit+'|'+b.bookingDate);
+  const natNew=new Set(arr.map(nat));const ds=arr.map(b=>b.bookingDate).sort();const dMin=ds[0]||'',dMax=ds[ds.length-1]||'';
+  const stale=DB.bookings.filter(b=>!out.has(b.id)&&(natNew.has(nat(b))||(dMin&&b.bookingDate>=dMin&&b.bookingDate<=dMax))).map(b=>b.id);
+  R.removed=stale.length;R.dupes=DB.bookings.filter(b=>!out.has(b.id)&&natNew.has(nat(b))).length;
+  const gone=[...new Set(legacy.concat(stale))].filter(id=>!out.has(id));if(gone.length)await Store.delMany('bookings',gone);
   await Store.putMany('bookings',arr);return R;
 }
 async function restampRange(){
@@ -1776,7 +1783,7 @@ async function upPick(slot,f){if(!f)return;try{const wb=await readWorkbook(f);co
   UP_FILES[k]={name:f.name,wb};render()}catch(e){toast(f.name+': could not read the file — '+e.message,'err')}}
 async function doUpload(){const done=[];
   for(const k of ['bookings','stock']){const F=UP_FILES[k];if(!F)continue;try{
-      if(k==='bookings'){const res=await importBookingsWB(F.wb);LAST_IMPORT=res;await audit('Bookings uploaded',`${F.name}: ${res.total} rows, ${res.added} new, ${res.updated} updated, ${res.newCancel} newly cancelled`);done.push(`Bookings: ${res.total} rows`)}
+      if(k==='bookings'){const res=await importBookingsWB(F.wb);LAST_IMPORT=res;await audit('Bookings uploaded',`${F.name}: ${res.total} rows, ${res.added} new, ${res.updated} updated, ${res.newCancel} newly cancelled${res.removed?', '+res.removed+' removed (not in ERP report)':''}`);done.push(`Bookings: ${res.total} rows`)}
       else{const R=await importStockWB(F.wb);LAST_STOCK=R;await audit('Stock uploaded',`${F.name}: ${R.total} units, ${R.added} new, ${R.changed} changed, ${R.missing} missing`);done.push(`Stock: ${R.total} units`)}}
     catch(e){console.error(e);toast(`${F.name}: upload failed — ${e.message}`,'err')}}
   UP_FILES={};if(done.length)toast('Loaded · '+done.join(' · '));render()}
@@ -2012,7 +2019,7 @@ function rUpload(){const meta=DB.config.find(x=>x.id==='stockMeta');const lb=DB.
     <div class="rp-grid">${rpTile('bookings',1,'Sales Customer Detail Report','Sales Customer Detail Report','bookings, booked by, status and cancellation reason. Drives targets vs achieved.',lb?`Last loaded ${new Date(lb.at).toLocaleString('en-IN')}`:'Not loaded yet')}
     ${rpTile('stock',2,'Sales &amp; Stock Summary Report','Sales &amp; Stock Summary Report','every unit with status, areas, customer and price. Drives the Stock page.',meta?`Last loaded ${new Date(meta.at).toLocaleString('en-IN')} · ${meta.total} units`:'Not loaded yet')}</div>
     <div class="row" style="margin-top:16px;align-items:center"><button class="btn btn-accent" onclick="doUpload()" ${UP_FILES.bookings||UP_FILES.stock?'':'disabled'}>${SVG(IC.upload)}Upload</button><span class="small mu">${UP_FILES.bookings&&UP_FILES.stock?'Both reports ready.':UP_FILES.bookings||UP_FILES.stock?'One report chosen — you can upload it alone or add the other.':'Choose at least one report.'}</span>${UP_FILES.bookings||UP_FILES.stock?`<button class="btn sm" onclick="UP_FILES={};render()">Clear</button>`:''}</div></div>`;
-  if(LAST_IMPORT){const L=LAST_IMPORT;h+=`<div class="card"><h3>Booking report — result</h3><div class="kpi-grid">${tile({l:'Rows read',v:L.total})}${tile({t:'t2',l:'New bookings',v:L.added})}${tile({t:'t3',l:'Updated',v:L.updated})}${tile({t:'t5',l:'Newly cancelled',v:L.newCancel})}${tile({t:'t2',l:'Linked to team',v:L.stamped})}${tile({t:'t4',l:'Not linked',v:L.unst})}</div>${L.unst?`<p><a href="#" onclick="go('team');return false">Link the missing names in Team Structure →</a></p>`:''}</div>`}
+  if(LAST_IMPORT){const L=LAST_IMPORT;h+=`<div class="card"><h3>Booking report — result</h3><div class="kpi-grid">${tile({l:'Rows read',v:L.total})}${tile({t:'t2',l:'New bookings',v:L.added})}${tile({t:'t3',l:'Updated',v:L.updated})}${tile({t:'t5',l:'Newly cancelled',v:L.newCancel})}${tile({t:'t2',l:'Linked to team',v:L.stamped})}${tile({t:'t4',l:'Not linked',v:L.unst})}${L.removed?tile({t:'t5',l:'Removed (no longer in ERP report)',v:L.removed,s:L.dupes?L.dupes+' duplicate copy(ies) of the same unit':''}):''}</div>${L.unst?`<p><a href="#" onclick="go('team');return false">Link the missing names in Team Structure →</a></p>`:''}</div>`}
   if(LAST_STOCK){const R=LAST_STOCK;h+=`<div class="card"><h3>Stock report — result</h3><div class="kpi-grid">${tile({l:'Units loaded',v:R.total})}${Object.entries(R.status).map(([k,v],i)=>tile({t:['t2','t3','t5','t4'][i%4],l:k,v})).join('')}${tile({t:'t2',l:'New units',v:R.added})}${tile({t:'t3',l:'Status / customer changed',v:R.changed})}${tile({t:'t5',l:'No longer in report',v:R.missing})}</div>
     ${R.check.length?`<h4 style="margin:16px 0 6px">Differences against the report's own summary sheet (${R.check.length})</h4><div class="tw" style="max-height:300px"><table><thead><tr><th>Project</th><th>Sub project</th><th class="n">Summary: total / sold / available</th><th class="n">Unit list: total / sold / available</th></tr></thead><tbody>${R.check.map(c=>`<tr><td>${esc(c.p)}</td><td>${esc(c.sub)}</td><td class="n">${c.e.t} / ${c.e.s} / ${c.e.a}</td><td class="n">${c.x.t} / ${c.x.s} / ${c.x.a}</td></tr>`).join('')}</tbody></table></div><p class="small mu">The Stock page always shows every unit from the unit list (sheet 1).</p>`:'<p class="small" style="color:var(--pos)">Unit list matches the summary sheet for every project.</p>'}</div>`}
   h+=`<div class="card"><h3>Re-link bookings to team history</h3><p class="small mu">After correcting team history for past dates, recalculate automatically credited bookings in a range. Manual changes are never touched.</p><div class="row">From <input type="month" id="rsF" value="${curMonth()}"> To <input type="month" id="rsT" value="${curMonth()}"><button class="btn" onclick="restampRange()">Re-link</button></div></div>`;
