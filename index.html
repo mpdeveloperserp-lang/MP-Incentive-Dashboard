@@ -1289,7 +1289,7 @@ function rBookings(){
   <div class="card" style="padding:0"><div class="tw"><table><thead><tr><th>Booking Date</th><th>Project</th><th>Unit</th><th>Customer</th><th class="n">Value ₹Cr</th><th>Booked By</th><th>AGM</th><th>GM</th><th>Team</th><th>Status</th><th>Credited from</th>${isAdmin()?'<th></th>':''}</tr></thead><tbody>
   ${list.slice(0,800).map(b=>{const s=b.stamp||{};const ok=s.ok;return `<tr><td>${fmtDate(b.bookingDate)}</td><td>${esc(b.project)}${b.subProject&&norm(b.subProject)!==norm(b.project)?`<div class="small mu">${esc(b.subProject)}</div>`:''}</td><td>${esc(b.unit)}</td><td>${esc(b.customerName)}<div class="small mu">${esc(b.customerCode)}</div></td><td class="n">${f2(cr(b.value))}</td>
    <td>${esc(b.bookedBy)}</td><td>${ok?esc(s.names.agm):'<span class="mu">—</span>'}</td><td>${ok?esc(s.names.gm):'<span class="mu">—</span>'}</td><td>${ok?esc(s.team):''}</td>
-   <td>${b.void?'<span class="badge mu">Transferred – not counted</span>':b.pending?'<span class="badge mu">Pending – stage not counted</span>':b.hiddenCancel?'<span class="badge mu">Cancelled – not shown</span>':b.cancelled?'<span class="badge rd">Cancelled</span>':'<span class="badge gr">Live</span>'}<div class="small mu">${esc(b.cancelled&&b.cancelReason?b.cancelReason:b.status)}</div></td>
+   <td>${b.void?`<span class="badge mu">${esc(b.voidWhy||'Transferred')} – not counted</span>`:b.pending?'<span class="badge mu">Pending – stage not counted</span>':b.hiddenCancel?'<span class="badge mu">Cancelled – not shown</span>':b.cancelled?'<span class="badge rd">Cancelled</span>':'<span class="badge gr">Live</span>'}<div class="small mu">${esc(b.cancelled&&b.cancelReason?b.cancelReason:b.status)}</div></td>
    <td>${ok?src[s.by]||'':`<span class="badge or" title="${esc(s.reason||'')}">Not linked</span><div class="small mu">${esc(s.reason||'')}</div>`}${s.by==='manual'&&s.reason?`<div class="small mu">${esc(s.reason)}</div>`:''}</td>
    ${isAdmin()?`<td><button class="btn gh sm" onclick="editStamp('${b.id}')">Change</button></td>`:''}</tr>`}).join('')||'<tr><td colspan="12" class="mu">No bookings.</td></tr>'}
   </tbody></table></div></div>${list.length>800?'<div class="mu small">Showing first 800. Use search to narrow down.</div>':''}`;
@@ -1339,7 +1339,7 @@ function jsAttr(v){return esc(JSON.stringify(String(v)))} // a string literal th
 function slug(s){return String(s).replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,140)}
 async function doImport(){
   const f=$('#bkFile').files[0];if(!f)return toast('Choose the Excel file first','err');
-  try{const wb=await readWorkbook(f);const res=await importBookingsWB(wb);LAST_IMPORT=res;await audit('Bookings uploaded',`${f.name}: ${res.total} rows, ${res.added} new, ${res.updated} updated, ${res.newCancel} newly cancelled${res.removed?', '+res.removed+' removed (not in ERP report)':''}`);toast('Upload complete');render()}
+  try{const wb=await readWorkbook(f);const res=await importBookingsWB(wb);LAST_IMPORT=res;await audit('Bookings uploaded',`${f.name}: ${res.total} rows, ${res.added} new, ${res.updated} updated, ${res.newCancel} newly cancelled${res.removed?', '+res.removed+' removed (not in ERP report)':''}`);LAST_SYNC=await syncWithStock();toast('Upload complete');render()}
   catch(e){console.error(e);toast('Upload failed: '+e.message,'err')}
 }
 async function importBookingsWB(wb){
@@ -1357,7 +1357,7 @@ async function importBookingsWB(wb){
     const bd=parseDate(g(r,'date'));if(!bd)continue;R.total++;
     const b={project:t(g(r,'project')),subProject:t(g(r,'sub')),unit:t(g(r,'unit')),area:num(g(r,'area')),unitType:t(g(r,'type')),source:t(g(r,'source')),value:num(g(r,'value')),bookingDate:bd,month:bd.slice(0,7),
       customerCode:t(g(r,'code')),customerName:t(g(r,'cust')),bookedBy:t(g(r,'by')),erpAgm:t(g(r,'agm')),erpGm:t(g(r,'gm')),assignedTo:t(g(r,'asg')),status:t(g(r,'status')),cancelReason:t(g(r,'reason'))};
-    b.cancelled=/cancel/i.test(b.status);b.void=/transferred/i.test(b.status);
+    b.erpValue=b.value;b.cancelled=/cancel/i.test(b.status);b.void=/transferred/i.test(b.status);b.voidWhy=b.void?'Transferred':'';
     bookingFlags(b);
     b.id=slug(b.project+'_'+b.subProject+'_'+b.unit+'_'+bd+'_'+(b.customerCode||b.customerName));
     const lid=slug(b.project+'_'+b.unit+'_'+bd+'_'+(b.customerCode||b.customerName));if(lid!==b.id&&ex.has(lid)&&!ex.has(b.id)){ex.set(b.id,ex.get(lid));legacy.push(lid)}
@@ -1375,11 +1375,44 @@ async function importBookingsWB(wb){
   //  - any other booking dated inside the period this report covers that the report no longer lists
   const nat=b=>norm(b.project+'|'+(b.subProject||'')+'|'+b.unit+'|'+b.bookingDate);
   const natNew=new Set(arr.map(nat));const ds=arr.map(b=>b.bookingDate).sort();const dMin=ds[0]||'',dMax=ds[ds.length-1]||'';
-  const stale=DB.bookings.filter(b=>!out.has(b.id)&&(natNew.has(nat(b))||(dMin&&b.bookingDate>=dMin&&b.bookingDate<=dMax))).map(b=>b.id);
-  R.removed=stale.length;R.dupes=DB.bookings.filter(b=>!out.has(b.id)&&natNew.has(nat(b))).length;
+  const stale=DB.bookings.filter(b=>!out.has(b.id)&&!b.fromStock&&(natNew.has(nat(b))||(dMin&&b.bookingDate>=dMin&&b.bookingDate<=dMax))).map(b=>b.id);
+  R.removed=stale.length;R.dupes=DB.bookings.filter(b=>!out.has(b.id)&&!b.fromStock&&natNew.has(nat(b))).length;
   const gone=[...new Set(legacy.concat(stale))].filter(id=>!out.has(id));if(gone.length)await Store.delMany('bookings',gone);
   await Store.putMany('bookings',arr);return R;
 }
+// Booking value, date and customer come from the Sales & Stock Summary Report (one row per sold unit).
+// The Sales Customer Detail Report only supplies who booked it (FLS, AGM, GM) and the cancellations.
+async function syncWithStock(){
+  const units=DB.units.filter(u=>!u.missing&&norm(u.status)==='sold');if(!DB.units.length)return null;
+  const R={sold:units.length,matched:0,dupes:0,notSold:0,stockOnly:0};
+  const kU=(p,s,u)=>norm(p)+'|'+norm(s||p)+'|'+norm(u),kPU=(p,u)=>norm(p)+'|'+norm(u);
+  const byU=new Map(),byPU=new Map();units.forEach(u=>{byU.set(kU(u.project,u.sub,u.unit),u);const k=kPU(u.project,u.unit);byPU.set(k,byPU.has(k)?null:u)});
+  const unitOf=b=>byU.get(kU(b.project,b.subProject,b.unit))||byPU.get(kPU(b.project,b.unit))||null;
+  const put=[],del=[];const groups=new Map();
+  DB.bookings.forEach(b=>{
+    if(b.cancelled||/transferred/i.test(b.status||'')){if(b.void&&b.voidWhy&&b.voidWhy!=='Transferred'){put.push(Object.assign({},b,{void:/transferred/i.test(b.status||''),voidWhy:/transferred/i.test(b.status||'')?'Transferred':''}))}return}
+    const u=unitOf(b);
+    if(!u){if(b.fromStock){del.push(b.id);return}R.notSold++;if(!b.void||b.voidWhy!=='Not sold in stock report')put.push(Object.assign({},b,{void:true,voidWhy:'Not sold in stock report'}));return}
+    if(!groups.has(u.id))groups.set(u.id,{u,list:[]});groups.get(u.id).list.push(b)});
+  const seen=new Set();
+  groups.forEach(({u,list})=>{seen.add(u.id);
+    const real=list.filter(b=>!b.fromStock);list.filter(b=>b.fromStock&&real.length).forEach(b=>del.push(b.id));
+    const cand=real.length?real:list;
+    const win=cand.find(b=>u.custCode&&norm(b.customerCode)===norm(u.custCode))||cand.slice().sort((a,b)=>(b.bookingDate||'').localeCompare(a.bookingDate||''))[0];
+    cand.forEach(b=>{if(b===win)return;R.dupes++;put.push(Object.assign({},b,{void:true,voidWhy:'Duplicate – same unit already counted'}))});
+    if(real.length)R.matched++;else R.stockOnly++;
+    const bd=u.bookingDate||win.bookingDate;const nb=Object.assign({},win,{void:false,voidWhy:'',value:u.listed>0?u.listed:(win.erpValue||win.value),bookingDate:bd,month:bd.slice(0,7),customerName:u.customer||win.customerName,customerCode:u.custCode||win.customerCode,stockId:u.id});
+    if(bd!==win.bookingDate&&!(win.stamp&&win.stamp.by==='manual'))nb.stamp=computeStamp(nb);
+    bookingFlags(nb);
+    if(['void','voidWhy','value','bookingDate','customerName','customerCode','stockId'].some(k=>nb[k]!==win[k])||nb.stamp!==win.stamp)put.push(nb)});
+  // sold units the customer report does not list as a live booking
+  units.forEach(u=>{if(seen.has(u.id)||!u.bookingDate)return;R.stockOnly++;const id=slug('stk_'+u.id);const o=DB.bookings.find(b=>b.id===id);
+    const b={id,fromStock:true,project:u.project,subProject:u.sub,unit:u.unit,unitType:u.type,area:u.sba,value:u.listed,erpValue:0,bookingDate:u.bookingDate,month:u.bookingDate.slice(0,7),customerCode:u.custCode,customerName:u.customer,bookedBy:'',erpAgm:'',erpGm:'',status:'Sold (stock report only)',cancelled:false,void:false,voidWhy:'',stockId:u.id,firstSeen:o?o.firstSeen:todayISO(),cancelledOn:''};
+    b.stamp=o&&o.stamp&&o.stamp.by==='manual'?o.stamp:{ok:false,reason:'Not in the Sales Customer Detail Report – booked-by unknown'};bookingFlags(b);
+    if(!o||o.value!==b.value||o.bookingDate!==b.bookingDate||o.customerName!==b.customerName)put.push(b)});
+  if(del.length)await Store.delMany('bookings',[...new Set(del)]);
+  if(put.length)await Store.putMany('bookings',put);
+  return R}
 async function restampRange(){
   const f=$('#rsF').value,t=$('#rsT').value;if(!f||!t)return;
   const arr=DB.bookings.filter(b=>b.month>=f&&b.month<=t&&!(b.stamp&&b.stamp.by==='manual')).map(b=>Object.assign({},b,{stamp:computeStamp(b)}));
@@ -1786,10 +1819,12 @@ async function doUpload(){const done=[];
       if(k==='bookings'){const res=await importBookingsWB(F.wb);LAST_IMPORT=res;await audit('Bookings uploaded',`${F.name}: ${res.total} rows, ${res.added} new, ${res.updated} updated, ${res.newCancel} newly cancelled${res.removed?', '+res.removed+' removed (not in ERP report)':''}`);done.push(`Bookings: ${res.total} rows`)}
       else{const R=await importStockWB(F.wb);LAST_STOCK=R;await audit('Stock uploaded',`${F.name}: ${R.total} units, ${R.added} new, ${R.changed} changed, ${R.missing} missing`);done.push(`Stock: ${R.total} units`)}}
     catch(e){console.error(e);toast(`${F.name}: upload failed — ${e.message}`,'err')}}
+  if(done.length){try{LAST_SYNC=await syncWithStock()}catch(e){console.error(e);toast('Could not match bookings with stock: '+e.message,'err')}}
   UP_FILES={};if(done.length)toast('Loaded · '+done.join(' · '));render()}
+let LAST_SYNC=null;
 let LAST_STOCK=null;
 async function doStockImport(){const f=$('#stFile').files[0];if(!f)return toast('Choose the Excel file first','err');
-  try{const wb=await readWorkbook(f);const R=await importStockWB(wb);LAST_STOCK=R;await audit('Stock uploaded',`${f.name}: ${R.total} units, ${R.added} new, ${R.changed} changed, ${R.missing} missing`);toast('Stock loaded: '+R.total+' units');render()}catch(e){console.error(e);toast('Upload failed: '+e.message,'err')}}
+  try{const wb=await readWorkbook(f);const R=await importStockWB(wb);LAST_STOCK=R;await audit('Stock uploaded',`${f.name}: ${R.total} units, ${R.added} new, ${R.changed} changed, ${R.missing} missing`);LAST_SYNC=await syncWithStock();toast('Stock loaded: '+R.total+' units');render()}catch(e){console.error(e);toast('Upload failed: '+e.message,'err')}}
 
 function rateOf(u){return u&&u.sba>0&&u.listed>0?u.listed/u.sba:0}
 function stockFilter(){return UI.st||(UI.st={project:'',sub:'',floor:'',type:'',status:'',unit:'',owner:'',vmin:'',vmax:'',smin:'',smax:'',rmin:'',rmax:'',bfrom:'',bto:'',group:'floor',mine:false})}
@@ -2020,6 +2055,7 @@ function rUpload(){const meta=DB.config.find(x=>x.id==='stockMeta');const lb=DB.
     ${rpTile('stock',2,'Sales &amp; Stock Summary Report','Sales &amp; Stock Summary Report','every unit with status, areas, customer and price. Drives the Stock page.',meta?`Last loaded ${new Date(meta.at).toLocaleString('en-IN')} · ${meta.total} units`:'Not loaded yet')}</div>
     <div class="row" style="margin-top:16px;align-items:center"><button class="btn btn-accent" onclick="doUpload()" ${UP_FILES.bookings||UP_FILES.stock?'':'disabled'}>${SVG(IC.upload)}Upload</button><span class="small mu">${UP_FILES.bookings&&UP_FILES.stock?'Both reports ready.':UP_FILES.bookings||UP_FILES.stock?'One report chosen — you can upload it alone or add the other.':'Choose at least one report.'}</span>${UP_FILES.bookings||UP_FILES.stock?`<button class="btn sm" onclick="UP_FILES={};render()">Clear</button>`:''}</div></div>`;
   if(LAST_IMPORT){const L=LAST_IMPORT;h+=`<div class="card"><h3>Booking report — result</h3><div class="kpi-grid">${tile({l:'Rows read',v:L.total})}${tile({t:'t2',l:'New bookings',v:L.added})}${tile({t:'t3',l:'Updated',v:L.updated})}${tile({t:'t5',l:'Newly cancelled',v:L.newCancel})}${tile({t:'t2',l:'Linked to team',v:L.stamped})}${tile({t:'t4',l:'Not linked',v:L.unst})}${L.removed?tile({t:'t5',l:'Removed (no longer in ERP report)',v:L.removed,s:L.dupes?L.dupes+' duplicate copy(ies) of the same unit':''}):''}</div>${L.unst?`<p><a href="#" onclick="go('team');return false">Link the missing names in Team Structure →</a></p>`:''}</div>`}
+  if(LAST_SYNC){const S=LAST_SYNC;h+=`<div class="card"><h3>Bookings matched with stock</h3><p class="small mu" style="margin-top:-6px">Booking value, date and customer are taken from the Sales &amp; Stock Summary Report (one per sold unit). The Sales Customer Detail Report gives the FLS, AGM and GM names and cancellations.</p><div class="kpi-grid">${tile({l:'Sold units in stock report',v:S.sold})}${tile({t:'t2',l:'Matched to a booking',v:S.matched})}${tile({t:'t5',l:'Duplicates not counted',v:S.dupes})}${tile({t:'t4',l:'Booked but not sold in stock',v:S.notSold,s:'not counted'})}${tile({t:'t4',l:'Sold, missing in customer report',v:S.stockOnly,s:'counted, booked-by unknown'})}</div></div>`}
   if(LAST_STOCK){const R=LAST_STOCK;h+=`<div class="card"><h3>Stock report — result</h3><div class="kpi-grid">${tile({l:'Units loaded',v:R.total})}${Object.entries(R.status).map(([k,v],i)=>tile({t:['t2','t3','t5','t4'][i%4],l:k,v})).join('')}${tile({t:'t2',l:'New units',v:R.added})}${tile({t:'t3',l:'Status / customer changed',v:R.changed})}${tile({t:'t5',l:'No longer in report',v:R.missing})}</div>
     ${R.check.length?`<h4 style="margin:16px 0 6px">Differences against the report's own summary sheet (${R.check.length})</h4><div class="tw" style="max-height:300px"><table><thead><tr><th>Project</th><th>Sub project</th><th class="n">Summary: total / sold / available</th><th class="n">Unit list: total / sold / available</th></tr></thead><tbody>${R.check.map(c=>`<tr><td>${esc(c.p)}</td><td>${esc(c.sub)}</td><td class="n">${c.e.t} / ${c.e.s} / ${c.e.a}</td><td class="n">${c.x.t} / ${c.x.s} / ${c.x.a}</td></tr>`).join('')}</tbody></table></div><p class="small mu">The Stock page always shows every unit from the unit list (sheet 1).</p>`:'<p class="small" style="color:var(--pos)">Unit list matches the summary sheet for every project.</p>'}</div>`}
   h+=`<div class="card"><h3>Re-link bookings to team history</h3><p class="small mu">After correcting team history for past dates, recalculate automatically credited bookings in a range. Manual changes are never touched.</p><div class="row">From <input type="month" id="rsF" value="${curMonth()}"> To <input type="month" id="rsT" value="${curMonth()}"><button class="btn" onclick="restampRange()">Re-link</button></div></div>`;
