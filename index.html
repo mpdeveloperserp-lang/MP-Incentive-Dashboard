@@ -932,8 +932,11 @@ const NAV=[
   {group:'Planning',mod:'sales'},
   {id:'targets',label:'Targets',icon:'target',mod:'sales'},
   {id:'team',label:'Team Structure',icon:'network',badge:'unlinked',mod:'sales'},
+  {group:'Overview',mod:'crm'},
+  {id:'crm',label:'Management dashboard',short:'Mgmt',icon:'grid',dock:1,mod:'crm'},
+  {id:'crmme',label:'My dashboard',short:'Me',icon:'home',dock:1,mod:'crm'},
+  {id:'crmperf',label:'Performance',icon:'users',mod:'crm'},
   {group:'CRM',mod:'crm'},
-  {id:'crm',label:'CRM dashboard',short:'CRM',icon:'grid',dock:1,mod:'crm'},
   {id:'crmrcpt',label:'Collections',icon:'wallet',dock:1,mod:'crm'},
   {group:'Planning',mod:'crm'},
   {id:'crmtgt',label:'Collection targets',short:'Targets',icon:'target',mod:'crm'},
@@ -951,7 +954,7 @@ function curMod(){const al=modsAllowed().map(x=>x[0]);let m=UI.mod||store.get('m
 function setMod(m){UI.mod=m;try{store.put('mpMod',m)}catch(e){}const first=NAV.find(n=>n.id&&n.mod===m&&navVisible(n));if(first)go(first.id);else render()}
 const TABS=NAV.filter(n=>n.id&&n.id[0]!=='_').map(n=>[n.id,n.label]);
 const PAGE_INFO={dash:['Management Dashboard','Sales vs target and stock position across all teams — live from IN4 ERP.'],me:['My Dashboard','Your target, your team, your projects and your bookings.'],perf:['Performance','Every salesperson, AGM and GM against their target.'],reports:['Reports','Bookings and achievement over the last months.'],
-  crm:['CRM Dashboard','Collections against target, by CRM person — live from the IN4 Collection Register.'],crmrcpt:['Collections','Every receipt from the IN4 Collection Register Report.'],crmtgt:['Collection Targets','Monthly collection target per CRM person.'],
+  crm:['CRM Management Dashboard','Collections against target, by CRM person — live from the IN4 Collection Register.'],crmme:['My Dashboard','Your collection target, your team and your receipts.'],crmperf:['Performance','Every CRM person against their collection target.'],crmrcpt:['Collections','Every receipt from the IN4 Collection Register Report.'],crmtgt:['Collection Targets','Monthly collection target per CRM person.'],
   bookings:['Bookings','Every booking and the team it is credited to.'],stock:['Saleable Stock','Every unit from the IN4 Sales & Stock Summary Report, floor by floor.'],targets:['Targets','Monthly targets per salesperson.'],staff:['Staffing','Which employees work on which project or sub project. Staffing also decides which projects they can see.'],team:['Team Structure','Who reports to whom, with full posting history.'],
   users:['Employee List','Every employee with code, group, designation, company, mail, contact, app roles and sales reporting line.'],access:['Application Roles','Create roles, choose their pages, and map employees to them.'],masters:['Masters & Configuration','Roles, projects and project access, unit statuses, teams, booking rules and floor naming.'],
   upload:['Upload Reports','Load the IN4 reports: bookings, stock and collections.'],audit:['Audit Log','Every change, who made it and when.']};
@@ -1025,8 +1028,8 @@ window.addEventListener('popstate',e=>{const st=e.state||{};const h=(location.ha
 let CHARTS=[],CHART_CFG=[];
 function render(){AGG={};_cfg=null;CFG();CHART_CFG=[];CHARTS.forEach(c=>{try{c.destroy()}catch(e){}});CHARTS=[];
   if(TAB==='reports'||TAB==='staff'||TAB==='bookings')TAB='dash';if(access(TAB)==='none'){const f=TABS.find(t=>access(t[0])!=='none'&&(!modOf(t[0])||modOf(t[0])===curMod()))||TABS.find(t=>access(t[0])!=='none');TAB=f?f[0]:'me'}if(modOf(TAB))UI.mod=modOf(TAB);EDITING=canEdit(TAB);renderShell();
-  const f={dash:rHome,me:rMe,perf:rPerf,stock:rStock,targets:rTargets,team:rTeam,users:rUsers,access:rAccess,masters:rMasters,upload:rUpload,audit:rAudit,crm:rCrm,crmrcpt:rCrmRcpt,crmtgt:rCrmTgt}[TAB]||rHome;
-  let body=f();if(!['dash','perf','reports','me','crm'].includes(TAB))body=pageHead(TAB)+body;
+  const f={dash:rHome,me:rMe,perf:rPerf,stock:rStock,targets:rTargets,team:rTeam,users:rUsers,access:rAccess,masters:rMasters,upload:rUpload,audit:rAudit,crm:rCrm,crmme:rCrmMe,crmperf:rCrmPerf,crmrcpt:rCrmRcpt,crmtgt:rCrmTgt}[TAB]||rHome;
+  let body=f();if(!['dash','perf','reports','me','crm','crmme','crmperf'].includes(TAB))body=pageHead(TAB)+body;
   $('#app').innerHTML=body;if(!canEdit(TAB))document.querySelectorAll('#app .adm').forEach(e=>e.remove());afterRender()}
 function pageHead(t,extra){const [h,p]=PAGE_INFO[t]||['',''];
   return `<div class="page-head"><div><p class="ph-eyebrow">Created by ERP Team Saravanan</p><h1>${h}</h1><p>${p}</p></div><div class="ph-actions">${extra||''}
@@ -1766,7 +1769,7 @@ async function login(){try{await auth.signInWithEmailAndPassword($('#lE').value.
 /* =========================================================
    MP SALES ERP — masters, page access, users, stock, staffing, dashboards
    ========================================================= */
-const PAGES=[['dash','Management dashboard'],['me','My dashboard'],['perf','Performance'],['stock','Stock'],['targets','Targets'],['team','Team Structure'],['crm','CRM dashboard'],['crmrcpt','CRM Collections'],['crmtgt','CRM Collection targets'],['users','Employee List'],['access','App Roles'],['masters','Masters'],['upload','Upload reports'],['audit','Audit log']];
+const PAGES=[['dash','Management dashboard'],['me','My dashboard'],['perf','Performance'],['stock','Stock'],['targets','Targets'],['team','Team Structure'],['crm','CRM Management dashboard'],['crmme','CRM My dashboard'],['crmperf','CRM Performance'],['crmrcpt','CRM Collections'],['crmtgt','CRM Collection targets'],['users','Employee List'],['access','App Roles'],['masters','Masters'],['upload','Upload reports'],['audit','Audit log']];
 const ALL_EDIT=Object.fromEntries(PAGES.map(p=>[p[0],'edit']));
 const DEF_CFG={
   profiles:{
@@ -2723,6 +2726,63 @@ async function loadCrmStarter(auto){if(ME.role!=='admin')return;if(auto&&DB.conf
   await Store.delMany('crmtargets',DB.crmtargets.filter(t=>t.month==='2026-12').map(t=>t.id));
   await Store.putMany('crmtargets',STARTER_CRM.map(([person,erp,value])=>({id:uid(),month:'2026-12',person,erp,head:'',value,by:ME.email,at:nowISO()})));
   await Store.put('config',{id:'starterCrm',at:nowISO(),by:ME.email});await audit('Collection targets uploaded','Dec 2026 RM-wise targets: '+STARTER_CRM.length+' rows (₹19.84 Cr)');if(!auto){toast('December 2026 collection targets loaded');render()}}
+
+/* ---------- CRM: My dashboard & Performance ---------- */
+// who "me" is in CRM: the CRM target row (person or ERP name) or receipt name that matches the logged-in employee; admin / management can pick anyone
+function crmPeople(){const m=new Map();DB.crmtargets.forEach(t=>{const k=crmKey(t);if(!m.has(k)||t.month>(m.get(k).month||''))m.set(k,{key:k,name:t.person,erp:t.erp||t.person,month:t.month})});
+  RCPT().filter(r=>r.month>=monthsBack(curMonth(),6)[0]).forEach(r=>{const k=norm(r.by);if(k&&k!=='admin admin'&&!m.has(k))m.set(k,{key:k,name:r.by,erp:r.by,month:''})});
+  return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name))}
+function crmMe(){const all=crmPeople();if(UI.cme&&!crmScope()){const f=all.find(x=>x.key===UI.cme);if(f)return f}
+  const p=ME.personId?personById(ME.personId):null;if(p){const nm=[p.name,p.shortName,...(p.aliases||[])].filter(Boolean).map(norm);const f=all.find(x=>nm.includes(x.key)||nm.includes(norm(x.name)));if(f)return f}
+  return null}
+const crmLbl=x=>x.label||x.name;
+function rCrmMe(){const M=UI.cMonth||(UI.cMonth=curMonth());const me=crmMe();const pick=!crmScope();
+  let h=pageHead('crmme');
+  const sel=pick?`<div class="filter-field"><label>CRM person</label><select onchange="UI.cme=this.value;render()"><option value="">— choose —</option>${crmPeople().map(x=>`<option value="${esc(x.key)}" ${me&&me.key===x.key?'selected':''}>${esc(x.name)}${norm(x.erp)!==norm(x.name)?' ('+esc(x.erp)+')':''}</option>`).join('')}</select></div>`:'';
+  h+=`<div class="filter-bar"><div class="filter-field"><label>Month</label><select onchange="UI.cMonth=this.value;render()">${crmMonths(M)}</select></div>${sel}</div>`;
+  if(!me)return h+`<div class="card"><b>${pick?'Choose a CRM person above to see their dashboard.':'Your name is not linked to a CRM target or to "Receipt Submitted By" in the Collection Register yet.'}</b>${pick?'':' Ask the admin to add you on Collection targets with your ERP name.'}</div>`;
+  const A=crmAgg(M);const rows=A.rows;const mine=rows.find(x=>x.key===me.key)||{key:me.key,name:me.erp,label:me.name,tV:0,aV:0,n:0,pend:0,rc:[]};
+  const team=rows.filter(x=>x.key!==me.key&&DB.crmtargets.some(t=>t.month===M&&crmKey(t)===x.key&&[norm(me.name),me.key].includes(norm(t.head))));
+  const all=[mine,...team];const T=all.reduce((s,x)=>{s.tV+=x.tV;s.aV+=x.aV;s.n+=x.n;s.pend+=x.pend;s.yV+=Math.max(x.tV-x.aV,0);return s},{tV:0,aV:0,n:0,pend:0,yV:0});
+  const q=T.tV?T.aV/T.tV:null;const rc=all.flatMap(x=>x.rc);CRM_ME_RC=rc;
+  const peers=rows.filter(x=>x.tV>0).sort(crmRankCmp);const rank=peers.findIndex(x=>x.key===me.key)+1;
+  const prev=crmAgg(monthsBack(M,2)[0]).rows.find(x=>x.key===me.key);const c=chg(mine.aV,prev?prev.aV:0);
+  h+=`<div class="me-head"><span class="sb-av" style="width:54px;height:54px;font-size:18px">${esc(initials(me.name))}</span><div><h2>${esc(me.name)}</h2><div class="mu">CRM${norm(me.erp)!==norm(me.name)?' · receipts entered in IN4 as '+esc(me.erp):''}${team.length?' · heads '+team.length+' person(s)':''}</div></div></div>`;
+  const hc=(cls,lbl,ic,big,sub,pc,oc)=>`<div class="hero-half ${cls}" ${oc?`onclick="${oc}" role="button" tabindex="0"`:''}><div class="hero-top"><div class="lbl">${lbl}</div><span class="hero-chip">${SVG(IC[ic])}</span></div><div class="big num">${inr(big)}</div><div class="sub2">${sub}</div><div class="hero-bar"><div class="fill" style="width:${Math.max(0,Math.min(100,pc*100))}%"></div></div></div>`;
+  h+=`<div class="hero-split">${hc('msp','Target · '+monthLabel(M),'target',T.tV,rs(T.tV*1e7),M===curMonth()?paceOf(M):1)}
+    ${hc('avail',team.length?'My team’s collection':'My collection','wallet',T.aV,`${T.n} receipt(s) · ${q==null?'no target':Math.round(q*100)+'% of target'}`,q||0,"crmDrill('My receipts – '+monthLabel(UI.cMonth),CRM_ME_RC)")}
+    ${hc('sold','Yet to collect','hourglass',T.yV,`${rs(T.yV*1e7)}${M===curMonth()?' · '+daysLeft(M)+' day(s) left':''}`,T.tV?T.yV/T.tV:0)}</div>`;
+  h+=secTitle('My numbers',true)+`<div class="kpi-grid">${tile({l:'Receipts',v:mine.n,s:`${inr(mine.aV)} · ${rs(mine.aV*1e7)}`,drill:"crmDrill('My receipts – '+monthLabel(UI.cMonth),CRM_ME_RC)"})}
+    ${tile({i:1,t:'t2',l:'Collection %',v:crmPct(mine)==null?'—':Math.round(crmPct(mine)*100)+'%',s:M===curMonth()?`Pace needed today: ${Math.round(paceOf(M)*100)}%`:'',bar:crmPct(mine)})}
+    ${tile({i:2,t:'t5',l:'Pending realisation',v:inr(RCPT().filter(r=>r.month===M&&rcPending(r)&&norm(r.by)===me.key).reduce((s,r)=>s+cr(r.total),0)),s:'Received / submitted, not yet realized'})}
+    ${tile({i:3,t:'t3',l:'Rank this month',v:rank?'#'+rank:'—',s:rank?`of ${peers.length} CRM person(s) · target met, then value`:'No target this month'})}
+    ${tile({i:4,t:'t4',l:'Vs last month',v:`<span class="${c.c}">${c.t}</span>`,s:prev?inr(prev.aV)+' in '+mShort(monthsBack(M,2)[0]):'No receipts last month'})}</div>`;
+  if(team.length)h+=secTitle('My team',true)+`<div class="table-card"><div class="tw" style="max-height:none;border:0"><table class="stack"><thead><tr><th>Name</th><th class="n">Target ₹ Cr</th><th class="n">Collected ₹ Cr</th><th class="n">Yet ₹ Cr</th><th class="n">Receipts</th><th style="min-width:140px">Achievement %</th></tr></thead><tbody>
+    ${all.slice().sort(crmRankCmp).map(x=>`<tr style="cursor:pointer" onclick='crmDrill(${JSON.stringify(crmLbl(x))},crmAgg(UI.cMonth).rows.find(r=>r.key===${JSON.stringify(x.key)}).rc)'><td>${esc(crmLbl(x))}</td><td class="n">${f2(x.tV)}</td><td class="n">${f2(x.aV)}</td><td class="n">${f2(Math.max(x.tV-x.aV,0))}</td><td class="n">${x.n}</td><td>${barCell(x.aV,x.tV)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  const cu=canCust();const L=rc.slice().sort((a,b)=>b.rdate.localeCompare(a.rdate));
+  h+=secTitle(`Receipts in ${monthLabel(M)}`,true)+`<div class="table-card"><div class="tw" style="max-height:460px;border:0"><table class="stack"><thead><tr><th>Date</th><th>Project</th><th>Unit</th><th>Customer</th><th>Mode</th><th>Status</th>${team.length?'<th>Submitted by</th>':''}<th class="n">Value ₹</th><th class="n">₹ Cr</th></tr></thead><tbody>
+    ${L.map(r=>`<tr><td>${fmtDate(r.rdate)}</td><td>${esc(r.project)}</td><td><b>${esc(r.unit)}</b></td><td>${cu?esc(r.customer):'—'}</td><td>${esc(r.mode)}</td><td>${rcPending(r)?`<span class="badge or">${esc(r.status)}</span>`:`<span class="badge gr">${esc(r.status)}</span>`}</td>${team.length?`<td>${esc(r.by)}</td>`:''}<td class="n" style="white-space:nowrap">${rs(r.total)}</td><td class="n">${f2(cr(r.total))}</td></tr>`).join('')||`<tr><td colspan="9" class="mu">No receipts in ${monthLabel(M)}.</td></tr>`}</tbody></table></div></div>`;
+  return h}
+let CRM_ME_RC=[];
+// ranking: target met first, then collected value, then number of receipts
+function crmRankCmp(a,b){const t=x=>x.tV>0&&x.aV>=x.tV?1:0;return t(b)-t(a)||b.aV-a.aV||b.n-a.n}
+function rCrmPerf(){const M=UI.cMonth||(UI.cMonth=curMonth());const A=crmAgg(M);const pace=M===curMonth()?paceOf(M):(M<curMonth()?1:0);
+  const prev=Object.fromEntries(crmAgg(monthsBack(M,2)[0]).rows.map(x=>[x.key,x]));
+  const st=x=>{const p=crmPct(x);if(p==null)return {k:'none',t:'No target'};if(p>=1)return {k:'ahead',t:'Achieved'};if(p>=pace-1e-9)return {k:'on',t:'On track'};return {k:'behind',t:'Behind'}};
+  const all=A.rows.filter(x=>x.key!=='admin admin').map(x=>({x,s:st(x)}));const f=UI.cpf||'all';const cnt=k=>all.filter(o=>k==='all'||o.s.k===k||(k==='on'&&o.s.k==='ahead')).length;
+  const list=all.filter(o=>f==='all'||o.s.k===f||(f==='on'&&o.s.k==='ahead')).sort((a,b)=>UI.cps==='name'?crmLbl(a.x).localeCompare(crmLbl(b.x)):UI.cps==='pct'?crmCmp(a.x,b.x):crmRankCmp(a.x,b.x));CRM_PERF=list.map(o=>o.x);
+  let h=pageHead('crmperf')+`<div class="filter-bar"><div class="filter-field"><label>Month</label><select onchange="UI.cMonth=this.value;render()">${crmMonths(M)}</select></div><div class="filter-field" style="flex:0 1 240px"><label>Sort by</label><select onchange="UI.cps=this.value;render()">${[['rank','Rank (target met, value)'],['pct','Achievement %'],['name','Name']].map(([k,l])=>`<option value="${k}" ${(UI.cps||'rank')===k?'selected':''}>${l}</option>`).join('')}</select></div></div>`;
+  h+=secTitle('CRM people',true)+`<div class="row" style="margin:0 2px 14px"><div class="toggle-tabs">${[['all','All'],['on','On track'],['behind','Behind'],['none','No target']].map(([k,l])=>`<button type="button" class="toggle-tab ${f===k?'active':''}" onclick="UI.cpf='${k}';render()">${l}<span class="n">${cnt(k)}</span></button>`).join('')}</div><span class="small mu">Ranked by: target met first, then collected value, then receipts. ${M===curMonth()?`On track = at or above today’s pace (${Math.round(pace*100)}% of the month).`:'On track = 100% of target reached.'}</span></div>
+   <div class="kpi-grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${list.map(({x,s},i)=>{const q=crmPct(x),pv=prev[x.key],c=chg(x.aV,pv?pv.aV:0);
+     return `<div class="ikpi ptile ${s.k==='behind'?'t5':s.k==='none'?'t4':'t2'}" data-drill onclick="crmDrill(crmLbl(CRM_PERF[${i}])+' – '+monthLabel(UI.cMonth),CRM_PERF[${i}].rc)" role="button" tabindex="0">
+      <div class="who"><span class="sb-av">${(UI.cps||'rank')==='rank'?'#'+(i+1):esc(initials(crmLbl(x)))}</span><span style="min-width:0"><b>${esc(crmLbl(x))}</b><small>${esc([x.label?'IN4: '+x.name:'',x.head?'Head: '+x.head:''].filter(Boolean).join(' · ')||'CRM')}</small></span></div>
+      <div class="row2"><span class="val num">${inr(x.aV)}</span><span class="pct ${q==null?'mu':q>=1?'pos':q<pace?'neg':''}">${q==null?'—':Math.round(q*100)+'%'}</span></div>
+      <div class="sub"><b>Target:</b> ${inr(x.tV)}${x.tV&&x.aV>=x.tV?' ✓':''} · <b>Receipts:</b> ${x.n}</div>
+      <div class="sub">${rs(x.aV*1e7)} · <span class="${c.c}">${c.t}</span> vs last month</div>
+      <div class="mini"><i class="${q==null?'':q<.5?'lo':q>=1?'ok':''}" style="width:${q==null?0:Math.min(100,q*100)}%"></i></div>
+      <div style="margin-top:10px"><span class="st ${s.k}">${s.t}</span></div></div>`}).join('')||'<div class="small mu">Nobody in this filter.</div>'}</div>`;
+  return h}
+let CRM_PERF=[];
 
 start();
 </script>
