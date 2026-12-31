@@ -336,7 +336,7 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--
 /* modal (80% of the screen, as in Sales & CRM) */
 #modal{position:fixed;inset:0;background:rgba(12,8,6,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:100;display:none;align-items:center;justify-content:center;padding:24px}
 #modal .box{background:var(--solid);border:1px solid var(--edge);border-radius:24px;box-shadow:var(--pop-shadow);width:min(760px,96vw);max-height:88vh;overflow:auto;padding:22px;animation:pop .28s var(--ease) both}
-#modal .box.big{width:80vw;max-width:80vw;height:80vh;max-height:80vh;padding:0;display:flex;flex-direction:column;overflow:hidden}
+#modal .box.big{width:94vw;max-width:1500px;height:86vh;max-height:86vh;padding:0;display:flex;flex-direction:column;overflow:hidden}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
 #modal h3{margin:0 0 14px;font-weight:600;font-size:19px;color:var(--ink)}
 .modal-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line)}
@@ -936,12 +936,13 @@ const NAV=[
 ];
 const TABS=NAV.filter(n=>n.id&&n.id[0]!=='_').map(n=>[n.id,n.label]);
 const PAGE_INFO={dash:['Management Dashboard','Sales vs target and stock position across all teams — live from IN4 ERP.'],me:['My Dashboard','Your target, your team, your projects and your bookings.'],perf:['Performance','Every salesperson, AGM and GM against their target.'],reports:['Reports','Bookings and achievement over the last months.'],
-  bookings:['Bookings','Every booking and the team it is credited to.'],stock:['Saleable Stock','Every unit from the IN4 Sales & Stock Summary Report, floor by floor.'],targets:['Targets','Monthly targets per salesperson and project.'],staff:['Staffing','Which employees work on which project or sub project. Staffing also decides which projects they can see.'],team:['Team Structure','Who reports to whom, with full posting history.'],
+  bookings:['Bookings','Every booking and the team it is credited to.'],stock:['Saleable Stock','Every unit from the IN4 Sales & Stock Summary Report, floor by floor.'],targets:['Targets','Monthly targets per salesperson.'],staff:['Staffing','Which employees work on which project or sub project. Staffing also decides which projects they can see.'],team:['Team Structure','Who reports to whom, with full posting history.'],
   users:['Employee List','Every employee with code, group, designation, company, mail, contact, app roles and sales reporting line.'],access:['Application Roles','Create roles, choose their pages, and map employees to them.'],masters:['Masters & Configuration','Roles, projects and project access, unit statuses, teams, booking rules and floor naming.'],
   upload:['Upload Reports','Load the two IN4 reports: bookings and stock.'],audit:['Audit Log','Every change, who made it and when.']};
 function canSee(t){return !!t&&t[0]&&t[0][0]!=='_'?access(t[0])!=='none':!!t}
 function navVisible(n){return n.id[0]==='_'||canSee([n.id,n.label])}
 const store={get:(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},put:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+function rs(v){return '₹'+Math.round(Number(v)||0).toLocaleString('en-IN')}
 function inr(v){v=Number(v||0);const a=Math.abs(v);if(a>=1)return '₹'+v.toFixed(2)+' Cr';const l=v*100;if(!l)return '₹0';return '₹'+(Math.abs(l)>=10?l.toFixed(1):l.toFixed(2))+' L'}
 function initials(n){return String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(s=>s[0]).join('').toUpperCase()}
 function monthsBack(M,n){const [y,m]=M.split('-').map(Number);const out=[];for(let i=n-1;i>=0;i--)out.push(isoOf(new Date(y,m-1-i,1)).slice(0,7));return out}
@@ -1024,15 +1025,32 @@ function countUps(){return;document.querySelectorAll('[data-cu]').forEach(el=>{c
   const txt=fmt(to);el.classList.add('rolling');const t0=performance.now(),dur=1000;(function step(now){const p=Math.max(0,Math.min(1,(now-t0)/dur)),e=1-Math.pow(1-p,4);el.textContent=fmt(to*e);if(p<1)requestAnimationFrame(step);else{el.textContent=txt;el.classList.remove('rolling')}})(t0)})}
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
 function chartBox(title,cfg,cls,note,act){const id='cv'+CHART_CFG.length;CHART_CFG.push({id,cfg});return `<div class="chart-card"><h3>${title}<span class="sp"></span>${act||''}</h3><div class="wrap ${cls||''}"><canvas id="${id}"></canvas></div>${note?`<p class="chart-note">${note}</p>`:''}</div>`}
+
+// Shows the value on every bar, line change and doughnut slice, so nobody has to hover to read it.
+const VALUE_LABELS={id:'vlabels',afterDatasetsDraw(chart){const raw=(chart.config._config||chart.config).options||{};const o=(raw.plugins&&raw.plugins.vl)||{};if(o.off)return;
+  const ctx=chart.ctx,type=chart.config.type;const fmt=o.fmt||(v=>Math.abs(v-Math.round(v))<1e-9?String(Math.round(v)):(+v).toFixed(2));
+  ctx.save();ctx.font="600 11px 'Inter', sans-serif";ctx.textBaseline='middle';
+  chart.data.datasets.forEach((ds,di)=>{const meta=chart.getDatasetMeta(di);if(meta.hidden||ds.vlOff)return;
+    if(type==='doughnut'||type==='pie'){const tot=ds.data.reduce((a,b)=>a+(+b||0),0);meta.data.forEach((arc,i)=>{const v=+ds.data[i];if(!v||v/tot<0.04)return;const p=arc.tooltipPosition();const t=(o.sliceFmt||fmt)(v,i);
+        ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=3;String(t).split('\n').forEach((ln,k,arr)=>{const y=p.y+(k-(arr.length-1)/2)*13;ctx.fillText(ln,p.x,y)});ctx.shadowBlur=0});return}
+    if(type==='line'){if(ds.borderDash&&ds.borderDash.length)return;const pts=[];let prev=null;
+      meta.data.forEach((pt,i)=>{const v=ds.data[i];if(v==null)return;if(prev===null?v!==0:Math.abs(v-prev)>1e-9)pts.push({x:pt.x,y:pt.y,v});prev=v});
+      const keep=[];for(let k=pts.length-1;k>=0;k--){if(!keep.length||keep[keep.length-1].x-pts[k].x>=34)keep.push(pts[k])} // keep labels apart; the later (higher) value wins
+      ctx.textAlign='center';ctx.fillStyle=ds.borderColor||'#333';ctx.lineWidth=3;ctx.strokeStyle='#fff';keep.forEach(q=>{const t=fmt(q.v);ctx.strokeText(t,q.x,q.y-12);ctx.fillText(t,q.x,q.y-12)});return}
+    if(type==='bar'){const horiz=raw.indexAxis==='y';const stacked=raw.scales&&raw.scales.x&&raw.scales.x.stacked;
+      meta.data.forEach((bar,i)=>{const v=+ds.data[i];if(!v)return;const t=fmt(v);
+        if(stacked){const c=bar.getCenterPoint();ctx.textAlign='center';ctx.fillStyle='#fff';if(Math.abs((horiz?bar.width:bar.height)||0)<14)return;ctx.fillText(t,c.x,c.y);return}
+        ctx.fillStyle=css('--ink')||'#1f2937';if(horiz){ctx.textAlign='left';ctx.fillText(t,bar.x+4,bar.y)}else{ctx.textAlign='center';ctx.fillText(t,bar.x,bar.y-8)}})}});
+  ctx.restore()}};
 let RENDER_ID=0;
 function afterRender(){countUps();const rid=++RENDER_ID;
   if(CHART_CFG.length&&typeof Chart==='undefined'){ensureChart().then(()=>{if(rid===RENDER_ID&&CHART_CFG.length)afterRender()}).catch(e=>toast(e.message,'err'));return}
   if(typeof Chart!=='undefined'){Chart.defaults.font.family="'Inter', sans-serif";Chart.defaults.color=css('--ch-tick');Chart.defaults.borderColor=css('--ch-grid');Chart.defaults.elements.bar.borderRadius=6;Chart.defaults.plugins.tooltip.padding=10;Chart.defaults.plugins.tooltip.cornerRadius=10;
-    Chart.defaults.animation=false;
+    Chart.defaults.animation=false;if(!Chart.registry.plugins.get('vlabels'))Chart.register(VALUE_LABELS);Chart.defaults.layout.padding={top:22,right:48,left:4,bottom:0};
     CHART_CFG.forEach(({id,cfg})=>{const c=document.getElementById(id);if(!c)return;const empty=!cfg.data.datasets.some(d=>d.data.some(v=>v));if(empty){c.style.display='none';c.parentNode.insertAdjacentHTML('beforeend','<div class="chart-empty-msg">No data for this selection.</div>');return}CHARTS.push(new Chart(c,cfg))})}}
-const crFmt=v=>'₹'+(+v).toFixed(2)+' Cr';
+const crFmt=v=>'₹'+(+v).toFixed(2)+' Cr';const crLbl=v=>(+v).toFixed(2);
 function barCfg(labels,sets,opt){opt=opt||{};const full=labels.slice();labels=labels.map(l=>{l=String(l);return l.length>18?l.slice(0,17)+'…':l});return {type:'bar',data:{labels,datasets:sets},options:{responsive:true,maintainAspectRatio:false,indexAxis:opt.h?'y':'x',onClick:opt.click,
-  plugins:{legend:{display:sets.length>1,position:'bottom',labels:{usePointStyle:true,boxWidth:8}},tooltip:{callbacks:{title:it=>it[0]?(full[it[0].dataIndex]!=null?String(full[it[0].dataIndex]):it[0].label):'',label:c=>`${c.dataset.label}: ${opt.fmt?opt.fmt(c.raw):c.raw}`}}},
+  plugins:{vl:{fmt:opt.fmt===crFmt?crLbl:undefined},legend:{display:sets.length>1,position:'bottom',labels:{usePointStyle:true,boxWidth:8}},tooltip:{callbacks:{title:it=>it[0]?(full[it[0].dataIndex]!=null?String(full[it[0].dataIndex]):it[0].label):'',label:c=>`${c.dataset.label}: ${opt.fmt?opt.fmt(c.raw):c.raw}`}}},
   scales:{x:{grid:{display:!opt.h},ticks:{autoSkip:false,maxRotation:opt.h?0:40}},y:{grid:{display:!!opt.h?false:true},beginAtZero:true,ticks:opt.h?{}:{callback:v=>opt.tick?opt.tick(v):v}}}}}}
 function chartEl(){return {or:css('--ch-navy'),teal:css('--ch-gold'),blue:css('--ch-teal'),pu:css('--ch-purple'),gold:css('--ch-gold-light'),brick:css('--ch-brick'),muted:css('--ch-muted')}}
 
@@ -1049,6 +1067,10 @@ function doSearch(q){const box=$('#sres');q=norm(q);if(q.length<2){box.hidden=tr
    PEOPLE HELPERS
    ========================================================= */
 function personRows(A){const m={};Object.values(A.nodes).filter(n=>n.level===3&&String(n.id).indexOf('n:')!==0).forEach(n=>{const x=m[n.id]=m[n.id]||Object.assign(zero(),{id:n.id,agm:'',gm:''});MF.forEach(f=>x[f]+=n[f]);const pa=A.nodes[n.parent];x.agm=x.agm||(pa&&pa.id!==n.id?pname(pa.id):'');x.gm=x.gm||(pa&&A.nodes[pa.parent]?pname(A.nodes[pa.parent].id):'')});return Object.values(m)}
+// Ranking: target met on both units and value first, then either one, then by units sold, then by sold value
+function tierOf(x){const u=x.tU>0&&x.aU>=x.tU,v=x.tV>0&&x.aV>=x.tV;if((x.tU>0||x.tV>0)&&(x.tU<=0||u)&&(x.tV<=0||v))return 2;return u||v?1:0}
+function rankCmp(a,b){return tierOf(b)-tierOf(a)||b.aU-a.aU||b.aV-a.aV}
+function pctCmp(a,b){const p=pctOf(a),q=pctOf(b);return (q==null?-1:q)-(p==null?-1:p)||b.aV-a.aV||b.aU-a.aU}
 function pctOf(x){const u=x.bU&&!x.bA;return u?(x.tU?x.aU/x.tU:null):(x.tV?x.aV/x.tV:null)}
 function statusOf(x,M){const p=pctOf(x);if(p==null)return {k:'none',t:'No target'};if(p>=1)return {k:'ahead',t:'Achieved'};if(p>=paceOf(M)-1e-9)return {k:'on',t:'On track'};return {k:'behind',t:'Behind'}}
 function setDrill(A,P){const people=personRows(A);DRILL={A,keys:Object.keys(A.nodes),P:P||projectAgg(UI.month,UI.team,A.bks,A.tgs),F:people.map(p=>p.id),PN:Object.fromEntries(people.map(p=>[p.id,p]))};return people}
@@ -1063,20 +1085,19 @@ function rHome(){
   const heroCard=(cls,lbl,ic,big,sub,pct,drill)=>`<div class="hero-half ${cls}" onclick="${drill}" role="button" tabindex="0"><div class="hero-top"><div class="lbl">${lbl}</div><span class="hero-chip">${SVG(IC[ic])}</span></div><div class="big num" data-cu="${big}" data-f="inr">${inr(big)}</div><div class="sub2">${sub}</div><div class="hero-bar"><div class="fill" style="width:${Math.max(0,Math.min(100,pct*100))}%"></div></div></div>`;
   let h=pageHead('dash');
   if(DEMO)h+=`<div class="demo">Demo mode — Firebase is not configured, so data is saved only in this browser. Click your name at the top right to view the app as any person.</div>`;
-  h+=`<div class="hero-split">${heroCard('avail','Achieved this month','wallet',T.aV,`${T.aU} booking(s) · ${q==null?'no target set':Math.round(q*100)+'% of target'}`,q==null?0:q,"drill('t',0,'ach')")}
-    ${heroCard('msp','Target','target',T.tV,`${T.tU} units · ${T.tSV} site visits${M===curMonth()?' · '+Math.round(pace*100)+'% of month gone':''}`,M===curMonth()?pace:(M<curMonth()?1:0),"drill('t',0,'tgt')")}
+  h+=`<div class="hero-split">${heroCard('msp','Target','target',T.tV,`${T.tU} units${M===curMonth()?' · '+Math.round(pace*100)+'% of month gone':''}`,M===curMonth()?pace:(M<curMonth()?1:0),"drill('t',0,'tgt')")}
+    ${heroCard('avail','Achieved this month','wallet',T.aV,`${T.aU} booking(s) · ${q==null?'no target set':Math.round(q*100)+'% of target'}`,q==null?0:q,"drill('t',0,'ach')")}
     ${heroCard('sold','Yet to achieve','hourglass',yV,`${yU} unit(s)${M===curMonth()?' · '+daysLeft(M)+' day(s) left':''}`,T.tV?yV/T.tV:0,"drill('t',0,'yet')")}</div>`;
   h+=filterBar();
   if(A.unst.length&&isAdmin())h+=`<div class="last-updated-badge" style="cursor:pointer" onclick="go('team')"><span class="dot" style="background:var(--accent)"></span>${A.unst.length} booking(s) in ${monthLabel(M)} aren't linked to a team yet<span class="muted-part">— counted in the total under "Not linked". Link the names in Team Structure →</span></div>`;
   const st=people.map(p=>statusOf(p,M).k);const c1=chg(T.aV,prev.aV),c2=chg(T.aU,prev.aU);
   h+=secTitle('All Key Metrics',true)+`<div class="kpi-grid">
-   ${tile({i:0,l:'Achievement (value)',v:q==null?'—':Math.round(q*100)+'%',cu:q==null?null:q*100,f:'pct',s:`<b>${inr(T.aV)}</b> of ${inr(T.tV)}`,bar:q,drill:"drill('t',0,'yet')"})}
-   ${tile({i:1,t:'t2',l:'Achievement (units)',v:T.tU?Math.round(T.aU/T.tU*100)+'%':'—',cu:T.tU?T.aU/T.tU*100:null,f:'pct',s:`<b>${T.aU}</b> of ${T.tU} units`,bar:T.tU?T.aU/T.tU:null,drill:"drill('t',0,'ach')"})}
+   ${tile({i:0,l:'Conversion % (value)',v:q==null?'—':Math.round(q*100)+'%',cu:q==null?null:q*100,f:'pct',s:`<b>${inr(T.aV)}</b> of ${inr(T.tV)}`,bar:q,drill:"drill('t',0,'yet')"})}
+   ${tile({i:1,t:'t2',l:'Conversion % (units)',v:T.tU?Math.round(T.aU/T.tU*100)+'%':'—',cu:T.tU?T.aU/T.tU*100:null,f:'pct',s:`<b>${T.aU}</b> of ${T.tU} units`,bar:T.tU?T.aU/T.tU:null,drill:"drill('t',0,'ach')"})}
    ${tile({i:2,t:'t3',l:'Live bookings',v:T.aU,cu:T.aU,f:'int',s:`<span class="${c2.c}">${c2.t}</span> vs ${mShort(ms[4])}`,drill:"drill('t',0,'ach')"})}
    ${tile({i:3,l:'Booked value',v:inr(T.aV),cu:T.aV,f:'inr',s:`<span class="${c1.c}">${c1.t}</span> vs ${mShort(ms[4])}`,drill:"drill('t',0,'ach')"})}
    ${tile({i:4,t:'t5',l:'Cancelled (customer)',v:T.cU,cu:T.cU,f:'int',s:`${inr(T.cV)} · not counted`,drill:"drill('t',0,'can')"})}
    ${tile({i:5,t:'t4',l:'Avg booking value',v:T.aU?inr(T.aV/T.aU):'—',s:'Live bookings this month',drill:"drill('t',0,'ach')"})}
-   ${tile({i:6,t:'t3',l:'Site visit target',v:T.tSV,cu:T.tSV,f:'int',s:'Achieved visits: report pending',drill:"drill('t',0,'tgt')"})}
    ${tile({i:7,t:'t2',l:'On track / achieved',v:st.filter(k=>k==='on'||k==='ahead').length,cu:st.filter(k=>k==='on'||k==='ahead').length,f:'int',s:`of <b>${st.filter(k=>k!=='none').length}</b> with a target`,drill:"UI.pf='on';go('perf')"})}
    ${tile({i:8,t:'t5',l:'Behind target',v:st.filter(k=>k==='behind').length,cu:st.filter(k=>k==='behind').length,f:'int',s:M===curMonth()?'Below today’s pace':'Below 100% of target',drill:"UI.pf='behind';go('perf')"})}
   </div>`;
@@ -1087,17 +1108,15 @@ function rHome(){
   h+=levelTable(A,KI,M);
   h+=secTitle('Team performance',true)+`<div class="chart-grid">`+chartBox('Achieved vs target by AGM (₹ Cr)',barCfg(rows.map(r=>r.n),[{label:'Target',data:rows.map(r=>+r.t.toFixed(2)),backgroundColor:C.muted},{label:'Achieved',data:rows.map(r=>+r.a.toFixed(2)),backgroundColor:C.or}],{h:1,fmt:crFmt,click:(e,el)=>{if(el[0])drill('n',KI[rows[el[0].index].key],'ach')}}),'tall','Tap a bar to see the bookings behind it.')
     +chartBox(`Cumulative achievement in ${monthLabel(M)} (₹ Cr)`,cumCfg(A.bks,T.tV,M,C),'tall',T.tV?'Dashed line = even pace to the month’s target.':'')+`</div>`;
-  const P=DRILL.P.filter(p=>p.aU||p.tV).slice(0,15);
-  const stg={};A.bks.filter(b=>!b.cancelled).forEach(b=>stg[b.status]=(stg[b.status]||0)+1);const sl=Object.entries(stg).sort((a,b)=>b[1]-a[1]);
-  h+=secTitle('Projects',true)+`<div class="chart-grid">`+chartBox('Target vs achieved by project (₹ Cr)',barCfg(P.map(p=>p.name.replace(/ \*$/,'')),[{label:'Target',data:P.map(p=>+p.tV.toFixed(2)),backgroundColor:C.muted},{label:'Achieved',data:P.map(p=>+p.aV.toFixed(2)),backgroundColor:C.or}],{fmt:crFmt,tick:v=>v,click:(e,el)=>{if(el[0])drill('p',DRILL.P.indexOf(P[el[0].index]),'ach')}}),'tall','Tap a bar to see the bookings for that project.')
-    +chartBox('Live bookings by stage',{type:'doughnut',data:{labels:sl.map(x=>x[0]),datasets:[{data:sl.map(x=>x[1]),backgroundColor:[C.or,C.teal,C.blue,C.pu,C.gold,C.brick,C.muted],borderColor:css('--ch-card'),borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8}}}}},'tall')+`</div>`;
+  const stg={},stgV={};A.bks.filter(b=>!b.cancelled).forEach(b=>{stg[b.status]=(stg[b.status]||0)+1;stgV[b.status]=(stgV[b.status]||0)+cr(b.value)});const sl=Object.entries(stg).sort((a,b)=>b[1]-a[1]);
+  h+=secTitle('Booking stages',true)+`<div class="chart-grid">`+chartBox('Live bookings by stage (units · ₹ Cr)',{type:'doughnut',data:{labels:sl.map(x=>x[0]),datasets:[{data:sl.map(x=>x[1]),backgroundColor:[C.or,C.teal,C.blue,C.pu,C.gold,C.brick,C.muted],borderColor:css('--ch-card'),borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'55%',layout:{padding:8},plugins:{vl:{sliceFmt:(v,k)=>`${v} unit(s)\n₹${stgV[sl[k][0]].toFixed(2)} Cr`},tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw} unit(s) · ₹${stgV[sl[c.dataIndex][0]].toFixed(2)} Cr`}},legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8}}}}},'tall')+`</div>`;
   h+=mgmtStock();
   return h;
 }
 function cumCfg(bks,tV,M,C){const dim=+monthEnd(M).slice(8);const last=M===curMonth()?new Date().getDate():M<curMonth()?dim:0;const by={};bks.forEach(b=>{if(!b.cancelled){const d=+b.bookingDate.slice(8);by[d]=(by[d]||0)+cr(b.value)}});
   const labels=[],ach=[],tgt=[];let s=0;for(let d=1;d<=dim;d++){labels.push(d);s+=by[d]||0;ach.push(d<=last?+s.toFixed(2):null);tgt.push(tV?+(tV*d/dim).toFixed(2):null)}
   return {type:'line',data:{labels,datasets:[{label:'Achieved',data:ach,borderColor:C.or,backgroundColor:C.or+'33',fill:true,tension:.35,pointRadius:0,borderWidth:2.5},...(tV?[{label:'Target pace',data:tgt,borderColor:C.teal,borderDash:[6,6],pointRadius:0,borderWidth:1.6,fill:false}]:[])]},
-   options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8}},tooltip:{callbacks:{title:i=>'Day '+i[0].label,label:c=>`${c.dataset.label}: ${crFmt(c.raw)}`}}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8}},y:{beginAtZero:true}}}}}
+   options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{vl:{fmt:crLbl},legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8}},tooltip:{callbacks:{title:i=>'Day '+i[0].label,label:c=>`${c.dataset.label}: ${crFmt(c.raw)}`}}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8}},y:{beginAtZero:true}}}}}
 
 /* =========================================================
    PERFORMANCE
@@ -1105,14 +1124,15 @@ function cumCfg(bks,tV,M,C){const dim=+monthEnd(M).slice(8);const last=M===curMo
 function rPerf(){
   const M=UI.month,A=agg(M),T=A.total;const people=setDrill(A);const prevP=Object.fromEntries(personRows(agg(monthsBack(M,2)[0])).map(p=>[p.id,p]));
   const st=people.map(p=>({p,s:statusOf(p,M)}));const cnt=k=>st.filter(x=>k==='all'||x.s.k===k||(k==='on'&&x.s.k==='ahead')).length;const f=UI.pf||'all';
-  const list=st.filter(x=>f==='all'||x.s.k===f||(f==='on'&&x.s.k==='ahead')).sort((a,b)=>UI.ps==='name'?pname(a.p.id).localeCompare(pname(b.p.id)):UI.ps==='pct'?(pctOf(b.p)??-1)-(pctOf(a.p)??-1):b.p.aV-a.p.aV);
-  let h=pageHead('perf')+filterBar(`<div class="filter-field" style="flex:0 1 200px"><label>Sort by</label><select onchange="UI.ps=this.value;render()">${[['val','Achieved ₹'],['pct','Achievement %'],['name','Name']].map(([k,l])=>`<option value="${k}" ${(UI.ps||'val')===k?'selected':''}>${l}</option>`).join('')}</select></div>`);
-  h+=secTitle('People',true)+`<div class="row" style="margin:0 2px 14px"><div class="toggle-tabs">${[['all','All'],['on','On track'],['behind','Behind'],['none','No target']].map(([k,l])=>`<button type="button" class="toggle-tab ${f===k?'active':''}" onclick="UI.pf='${k}';render()">${l}<span class="n">${cnt(k)}</span></button>`).join('')}</div><span class="small mu">${M===curMonth()?`On track = at or above today’s pace (${Math.round(paceOf(M)*100)}% of the month).`:'On track = 100% of target reached.'}</span></div>
+  const list=st.filter(x=>f==='all'||x.s.k===f||(f==='on'&&x.s.k==='ahead')).sort((a,b)=>UI.ps==='name'?pname(a.p.id).localeCompare(pname(b.p.id)):UI.ps==='pct'?pctCmp(a.p,b.p):rankCmp(a.p,b.p));
+  let h=pageHead('perf')+filterBar(`<div class="filter-field" style="flex:0 1 200px"><label>Sort by</label><select onchange="UI.ps=this.value;render()">${[['rank','Rank (target met, units, value)'],['pct','Achievement %'],['name','Name']].map(([k,l])=>`<option value="${k}" ${(UI.ps||'rank')===k?'selected':''}>${l}</option>`).join('')}</select></div>`);
+  h+=secTitle('People',true)+`<div class="row" style="margin:0 2px 14px"><div class="toggle-tabs">${[['all','All'],['on','On track'],['behind','Behind'],['none','No target']].map(([k,l])=>`<button type="button" class="toggle-tab ${f===k?'active':''}" onclick="UI.pf='${k}';render()">${l}<span class="n">${cnt(k)}</span></button>`).join('')}</div><span class="small mu">Ranked by: target met on both units and value first, then units sold, then sold value. ${M===curMonth()?`On track = at or above today’s pace (${Math.round(paceOf(M)*100)}% of the month).`:'On track = 100% of target reached.'}</span></div>
    <div class="kpi-grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${list.map(({p,s},i)=>{const q=pctOf(p);const pv=prevP[p.id];const c=chg(p.aV,pv?pv.aV:0);
      return `<div class="ikpi ptile ${s.k==='behind'?'t5':s.k==='none'?'t4':'t2'}" data-drill onclick="drill('f',${DRILL.F.indexOf(p.id)},'ach')" role="button" tabindex="0" style="animation-delay:${Math.min(i,16)*35}ms">
-      <div class="who"><span class="sb-av">${esc(initials(pname(p.id)))}</span><span style="min-width:0"><b>${esc(pname(p.id))}</b><small>${esc([p.agm,p.gm].filter(Boolean).join(' › ')||(asgAt(p.id,monthEnd(M))||{}).role||'')}</small></span></div>
-      <div class="row2"><span class="val num" data-cu="${p.aV}" data-f="inr">${inr(p.aV)}</span><span class="pct ${q==null?'mu':q>=1?'pos':q<paceOf(M)?'neg':''}">${q==null?'—':Math.round(q*100)+'%'}</span></div>
-      <div class="sub">${p.tV?'of '+inr(p.tV)+' · ':''}${p.aU} booking(s)${p.cU?' · '+p.cU+' cancelled':''} · <span class="${c.c}">${c.t}</span></div>
+      <div class="who"><span class="sb-av">${(UI.ps||'rank')==='rank'?'#'+(i+1):esc(initials(pname(p.id)))}</span><span style="min-width:0"><b>${esc(pname(p.id))}</b><small>${esc([p.agm,p.gm].filter(Boolean).join(' › ')||(asgAt(p.id,monthEnd(M))||{}).role||'')}</small></span></div>
+      <div class="row2"><span class="val num">${p.aU} unit(s)</span><span class="pct ${q==null?'mu':q>=1?'pos':q<paceOf(M)?'neg':''}">${q==null?'—':Math.round(q*100)+'%'}</span></div>
+      <div class="sub"><b>Units:</b> ${p.aU} of ${p.tU||0}${p.tU&&p.aU>=p.tU?' ✓':''} · <b>Value:</b> ${inr(p.aV)} of ${inr(p.tV)}${p.tV&&p.aV>=p.tV?' ✓':''}</div>
+      <div class="sub">${rs(p.aV*1e7)}${p.cU?' · '+p.cU+' cancelled':''} · <span class="${c.c}">${c.t}</span> vs last month</div>
       <div class="mini"><i class="${q==null?'':q<.5?'lo':q>=1?'ok':''}" style="width:${q==null?0:Math.min(100,q*100)}%"></i></div>
       <div style="margin-top:10px"><span class="st ${s.k}">${s.t}</span></div></div>`}).join('')||'<div class="small mu">Nobody in this filter.</div>'}</div>`;
   h+=secTitle('Team-wise target vs achieved',true)+rClassic();
@@ -1136,7 +1156,7 @@ function rReports(){
   h+=secTitle('Trend',true)+`<div class="chart-grid">`+chartBox('Achieved vs target by month (₹ Cr)',{type:'bar',data:{labels:ms.map(m=>mShort(m)+' '+m.slice(2,4)),datasets:[{type:'bar',label:'Achieved',data:As.map(A=>+A.total.aV.toFixed(2)),backgroundColor:C.or,order:2},{type:'line',label:'Target',data:As.map(A=>A.total.tV?+A.total.tV.toFixed(2):null),borderColor:C.teal,backgroundColor:C.teal,borderWidth:2,pointRadius:4,spanGaps:true,order:1}]},
       options:{responsive:true,maintainAspectRatio:false,onClick:(e,el)=>{if(el[0]){UI.month=ms[el[0].index];go('dash')}},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${crFmt(c.raw)}`}}},scales:{x:{grid:{display:false}},y:{beginAtZero:true}}}},'tall','Tap a month to open it on Home.')
     +chartBox('Live bookings per month',{type:'line',data:{labels:ms.map(m=>mShort(m)),datasets:[{label:'Bookings',data:As.map(A=>A.total.aU),borderColor:C.teal,backgroundColor:C.teal+'33',fill:true,tension:.35,pointRadius:3,borderWidth:2.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,ticks:{precision:0}}}}},'tall')+`</div>`;
-  const gm={};live.forEach(b=>{const k=b.stamp.names.gm||'—';gm[k]=(gm[k]||0)+cr(b.value)});const gml=Object.entries(gm).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const gm={};live.forEach(b=>{const k=(b.stamp.names||{}).gm||'—';gm[k]=(gm[k]||0)+cr(b.value)});const gml=Object.entries(gm).sort((a,b)=>b[1]-a[1]).slice(0,10);
   const pj={};live.forEach(b=>{const k=groupOfProject(b.project)||b.project;pj[k]=(pj[k]||0)+cr(b.value)});let pjl=Object.entries(pj).sort((a,b)=>b[1]-a[1]);if(pjl.length>7){const o=pjl.slice(6).reduce((s,x)=>s+x[1],0);pjl=pjl.slice(0,6).concat([['Others',o]])}
   h+=secTitle('Breakdown',true)+`<div class="chart-grid even">`+chartBox('Achieved by GM (₹ Cr)',barCfg(gml.map(x=>x[0]),[{label:'Achieved',data:gml.map(x=>+x[1].toFixed(2)),backgroundColor:C.blue}],{h:1,fmt:crFmt}))
     +chartBox('Achieved by project',{type:'doughnut',data:{labels:pjl.map(x=>x[0]),datasets:[{data:pjl.map(x=>+x[1].toFixed(2)),backgroundColor:[C.or,C.teal,C.blue,C.pu,C.gold,C.brick,C.muted],borderColor:css('--ch-card'),borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'right',labels:{usePointStyle:true,boxWidth:8}},tooltip:{callbacks:{label:c=>`${c.label}: ${crFmt(c.raw)}`}}}}})+`</div>`;
@@ -1146,8 +1166,8 @@ function rReports(){
 }
 async function xl(name,sheets){await ensureXLSX();const wb=XLSX.utils.book_new();const safe=v=>typeof v==='string'&&/^[=+\-@\t\r]/.test(v)?"'"+v:v;sheets.forEach(([n,rows])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows.map(r=>r.map(safe))),n));XLSX.writeFile(wb,name+'.xlsx');toast('Excel file downloaded')}
 function rpMonths(){return monthsBack(UI.month,UI.rp==='6'?6:12)}
-function xBookings(){const rows=[['Booking Date','Project','Sub Project','Unit','Customer','Value Cr','Booked By','AGM','GM','Team','Status','Cancellation Reason','Counted']];rpMonths().forEach(m=>agg(m).bks.forEach(b=>rows.push([b.bookingDate,b.project,b.subProject||'',b.unit,b.customerName,+f2(cr(b.value)),b.stamp.names.fls,b.stamp.names.agm,b.stamp.names.gm,b.stamp.team,b.status,b.cancelReason||'',b.cancelled?'No':'Yes'])));xl('MP_Bookings_'+UI.month,[['Bookings',rows]])}
-function xTargets(){const rows=[['Month','Project','GM','AGM','Sales Person','Site Visits','Conv %','Units','Value Cr','Based On']];rpMonths().forEach(m=>agg(m).tgs.forEach(t=>rows.push([t.month,t.group,pname(t.gmId)||t.gm,pname(t.agmId)||t.agm,t.person?(pname(t.personId)||t.person):'',t.sv,t.conv,num(t.units),num(t.value),basisOf(t)])));xl('MP_Targets_'+UI.month,[['Targets',rows]])}
+function xBookings(){const rows=[['Booking Date','Project','Sub Project','Unit','Customer','Value Cr','Booked By','AGM','GM','Team','Status','Cancellation Reason','Counted']];rpMonths().forEach(m=>agg(m).bks.forEach(b=>rows.push([b.bookingDate,b.project,b.subProject||'',b.unit,b.customerName,+f2(cr(b.value)),(b.stamp.names||{}).fls,(b.stamp.names||{}).agm,(b.stamp.names||{}).gm,b.stamp.team,b.status,b.cancelReason||'',b.cancelled?'No':'Yes'])));xl('MP_Bookings_'+UI.month,[['Bookings',rows]])}
+function xTargets(){const rows=[['Month','GM','AGM','Sales Person','Units','Value Cr','Based On']];rpMonths().forEach(m=>agg(m).tgs.forEach(t=>rows.push([t.month,pname(t.gmId)||t.gm,pname(t.agmId)||t.agm,t.person?(pname(t.personId)||t.person):'',num(t.units),num(t.value),basisOf(t)])));xl('MP_Targets_'+UI.month,[['Targets',rows]])}
 function xPeople(){const rows=[['Month','Sales Person','AGM','GM','Target Units','Achieved Units','Target Cr','Achieved Cr','Achievement %','Cancelled']];rpMonths().forEach(m=>personRows(agg(m)).forEach(p=>{const q=pctOf(p);rows.push([m,pname(p.id),p.agm,p.gm,p.tU,p.aU,+f2(p.tV),+f2(p.aV),q==null?'':Math.round(q*100),p.cU])}));xl('MP_People_'+UI.month,[['People',rows]])}
 function xMonthly(){const rows=[['Month','Target Units','Achieved Units','Target Cr','Achieved Cr','Achievement %','Cancelled']];rpMonths().forEach(m=>{const t=agg(m).total;rows.push([m,t.tU,t.aU,+f2(t.tV),+f2(t.aV),t.tV?Math.round(t.aV/t.tV*100):'',t.cU])});xl('MP_Monthly_'+UI.month,[['Monthly',rows]])}
 
@@ -1171,10 +1191,10 @@ function rClassic(){
     const P=DB.assignments.filter(a=>a.personId===ME.personId&&a.from<=d2&&(!a.to||a.to>=d1)).sort((a,b)=>a.from.localeCompare(b.from));
     h+=`<div class="card" style="border-left:4px solid var(--accent)"><b>Your team in ${monthLabel(M)}</b>${P.length?P.map(a=>{const d=a.from>d1?a.from:d1;return `<div style="margin-top:6px"><span class="badge">${esc(a.role)}</span> ${chainText(ME.personId,d)?'under '+chainText(ME.personId,d):''} · ${esc(teamOf(ME.personId,d))}${P.length>1?` <span class="mu small">(${fmtDate(d)} – ${a.to&&a.to<d2?fmtDate(a.to):fmtDate(d2)})</span>`:''}</div>`}).join(''):'<div class="mu">No team posting in this month.</div>'}</div>`}
   if(A.unst.length&&isAdmin())h+=`<div class="card" style="border-color:rgba(255,200,120,.35)"><b class="warn">${A.unst.length} booking(s) in ${monthLabel(M)} are not linked to a team yet</b>. They are counted in the company total under "Not linked", but not credited to any GM, AGM or FLS. <a href="#" onclick="go('team');return false">Link the names in Team Structure</a>.</div>`;
-  h+=`<div class="card"><h3>Team-wise: Target vs Achieved – ${monthLabel(M)}</h3><div class="tw"><table><thead><tr><th>Name</th><th>Role</th><th class="n">SV Target</th><th class="n">Target Units</th><th class="n">Achieved</th><th class="n">Yet to achieve</th><th class="n">Target ₹Cr</th><th class="n">Achieved ₹Cr</th><th class="n">Yet ₹Cr</th><th style="min-width:150px">Achievement %</th><th class="n">Cancelled</th></tr></thead><tbody>`;
+  h+=`<div class="card"><h3>Team-wise: Target vs Achieved – ${monthLabel(M)}</h3><div class="tw"><table><thead><tr><th>Name</th><th>Role</th><th class="n">Target Units</th><th class="n">Achieved</th><th class="n">Yet to achieve</th><th class="n">Target ₹Cr</th><th class="n">Achieved ₹Cr</th><th class="n">Yet ₹Cr</th><th style="min-width:150px">Achievement %</th><th class="n">Cancelled</th></tr></thead><tbody>`;
   const N=A.nodes;
   const line=(n,cls,name,role,depth)=>{const has=n.kids&&n.kids.length;const open=UI.open[n.key]!==undefined?UI.open[n.key]:depth<2;
-    return {html:`<tr class="${cls}"><td style="padding-left:${8+depth*18}px">${has?`<span class="tg" onclick="UI.open[${jsAttr(n.key)}]=${!open};render()">${open?'▾':'▸'}</span>`:'<span class="tg"></span>'}${name}</td><td>${role}</td><td class="n">${n.tSV||''}</td><td class="n">${dl('n',KI[n.key],'tgt',n.tU)}</td><td class="n">${dl('n',KI[n.key],'ach',n.aU)}</td><td class="n">${dl('n',KI[n.key],'yet',Math.max(n.tU-n.aU,0))}</td><td class="n">${dl('n',KI[n.key],'tgt',f2(n.tV))}</td><td class="n">${dl('n',KI[n.key],'ach',f2(n.aV))}</td><td class="n">${dl('n',KI[n.key],'yet',f2(Math.max(n.tV-n.aV,0)))}</td><td>${achCell(n)}</td><td class="n">${n.cU?dl('n',KI[n.key],'can',`<span class="badge rd">${n.cU}</span>`):''}</td></tr>`,open}};
+    return {html:`<tr class="${cls}"><td style="padding-left:${8+depth*18}px">${has?`<span class="tg" onclick="UI.open[${jsAttr(n.key)}]=${!open};render()">${open?'▾':'▸'}</span>`:'<span class="tg"></span>'}${name}</td><td>${role}</td><td class="n">${dl('n',KI[n.key],'tgt',n.tU)}</td><td class="n">${dl('n',KI[n.key],'ach',n.aU)}</td><td class="n">${dl('n',KI[n.key],'yet',Math.max(n.tU-n.aU,0))}</td><td class="n">${dl('n',KI[n.key],'tgt',f2(n.tV))}</td><td class="n">${dl('n',KI[n.key],'ach',f2(n.aV))}</td><td class="n">${dl('n',KI[n.key],'yet',f2(Math.max(n.tV-n.aV,0)))}</td><td>${achCell(n)}</td><td class="n">${n.cU?dl('n',KI[n.key],'can',`<span class="badge rd">${n.cU}</span>`):''}</td></tr>`,open}};
   const nm=id=>{if(!id)return '<span class="mu">(not set)</span>';const s=String(id).indexOf('n:')===0;return esc(pname(id))+(s?' <span class="badge or" title="Name in target sheet not linked to a person">not linked</span>':'')};
   const roleOf=(id)=>{if(!id||String(id).indexOf('n:')===0)return '';const a=asgAt(id,monthEnd(M));return a?a.role:''};
   const rowOf=(key,depth)=>{const n=N[key];let r;
@@ -1183,18 +1203,15 @@ function rClassic(){
     else if(n.level===2){const same=n.id===N[n.parent].id;r=line(n,'l2',same?nm(n.id)+' <span class="mu small">(direct team)</span>':nm(n.id),same?'GM':(roleOf(n.id)||'AGM'),depth)}
     else r=line(n,'',nm(n.id),roleOf(n.id)||'FLS',depth);
     h+=r.html;if(!r.open||n.level===3)return;
-    (n.level===2?n.kids.slice().sort((x,y)=>N[y].aV-N[x].aV):n.kids).forEach(k=>rowOf(k,depth+1))};
+    (n.level>=1?n.kids.slice().sort((x,y)=>rankCmp(N[x],N[y])):n.kids).forEach(k=>rowOf(k,depth+1))};
   // a signed-in salesperson / AGM / GM sees the table starting from their own row
   let roots=A.teams;
   if(ME.role==='user'&&ME.personId){for(const lv of [1,2,3]){const r=Object.keys(N).filter(k=>N[k].level===lv&&N[k].id===ME.personId);if(r.length){roots=r;break}}}
   roots.forEach(k=>rowOf(k,0));
-  h+=`<tr class="tot"><td>Grand Total</td><td></td><td class="n">${T.tSV}</td><td class="n">${dl('t',0,'tgt',T.tU)}</td><td class="n">${dl('t',0,'ach',T.aU)}</td><td class="n">${dl('t',0,'yet',yU)}</td><td class="n">${dl('t',0,'tgt',f2(T.tV))}</td><td class="n">${dl('t',0,'ach',f2(T.aV))}</td><td class="n">${dl('t',0,'yet',f2(yV))}</td><td>${achCell(T)}</td><td class="n">${T.cU?dl('t',0,'can',T.cU):''}</td></tr></tbody></table></div>
-  <div class="small mu" style="margin-top:6px">Achievement % is on units or amount, as set on each target (Targets tab). Achieved counts live bookings only, by booking date, credited to the team the salesperson was in on that date. Achieved site visits will be added once the site-visit report is connected.</div></div>`;
+  h+=`<tr class="tot"><td>Grand Total</td><td></td><td class="n">${dl('t',0,'tgt',T.tU)}</td><td class="n">${dl('t',0,'ach',T.aU)}</td><td class="n">${dl('t',0,'yet',yU)}</td><td class="n">${dl('t',0,'tgt',f2(T.tV))}</td><td class="n">${dl('t',0,'ach',f2(T.aV))}</td><td class="n">${dl('t',0,'yet',f2(yV))}</td><td>${achCell(T)}</td><td class="n">${T.cU?dl('t',0,'can',T.cU):''}</td></tr></tbody></table></div>
+  <div class="small mu" style="margin-top:6px">Achievement % is on units or amount, as set on each target (Targets tab). Achieved counts live bookings only, by booking date, credited to the team the salesperson was in on that date.</div></div>`;
   if(ME.role==='user'&&ME.personId)h+=`<div class="card"><h3>My team history</h3><p class="small mu">Every posting you've had, who you reported to, and the bookings credited to you (or your team) during it. Use "Open" to see that month.</p><div class="tw"><table><thead><tr>${POST_HEAD}<th></th></tr></thead><tbody>${postingRows(ME.personId,true)||'<tr><td colspan="8" class="mu">No history yet.</td></tr>'}</tbody></table></div></div>`;
-  const P=projectAgg(M,UI.team,A.bks,A.tgs);DRILL.P=P;
-  h+=`<div class="card"><h3>Project-wise</h3><div class="tw"><table><thead><tr><th>Project</th><th class="n">SV Target</th><th class="n">Target Units</th><th class="n">Achieved</th><th class="n">Yet</th><th class="n">Target ₹Cr</th><th class="n">Achieved ₹Cr</th><th class="n">Yet ₹Cr</th><th style="min-width:150px">Achievement %</th><th class="n">Cancelled</th></tr></thead><tbody>
-  ${P.map((p,i)=>`<tr><td>${esc(p.name)}</td><td class="n">${p.tSV||''}</td><td class="n">${dl('p',i,'tgt',p.tU)}</td><td class="n">${dl('p',i,'ach',p.aU)}</td><td class="n">${dl('p',i,'yet',Math.max(p.tU-p.aU,0))}</td><td class="n">${dl('p',i,'tgt',f2(p.tV))}</td><td class="n">${dl('p',i,'ach',f2(p.aV))}</td><td class="n">${dl('p',i,'yet',f2(Math.max(p.tV-p.aV,0)))}</td><td>${achCell(p)}</td><td class="n">${p.cU?dl('p',i,'can',`<span class="badge rd">${p.cU}</span>`):''}</td></tr>`).join('')||'<tr><td colspan="10" class="mu">No targets or bookings for this month.</td></tr>'}
-  </tbody></table></div><div class="small mu" style="margin-top:6px">* ERP project not mapped to a target project yet (Projects tab).</div></div>`;
+  DRILL.P=projectAgg(M,UI.team,A.bks,A.tgs);
   return h;
 }
 
@@ -1214,7 +1231,7 @@ function drillSet(scope,ix){const A=DRILL.A;
 }
 const DRILL_KIND={tgt:'Target',ach:'Achieved – live bookings',yet:'Yet to achieve',can:'Cancelled – customer requested'};
 const DRILL_HOW={
-  tgt:'Target = sum of the target rows uploaded for this month (one row per salesperson per project). An AGM- or GM-level row, where given, replaces the sum of their team’s rows.',
+  tgt:'Target = sum of the target rows uploaded for this month (one row per salesperson). An AGM- or GM-level row, where given, replaces the sum of their team’s rows.',
   ach:'Achieved = bookings with a booking date in this month that are not cancelled and not transferred. Units = sold units in the Sales & Stock Summary Report; Value = Agreement Value from that report (Net Amount (Listed) when the report has no Agreement Value column). Each booking is credited to the salesperson in "Booked By" and to the AGM, GM and team they were in on the booking date.',
   yet:'Yet to achieve = Target − Achieved for each salesperson, never below zero. One person going over target does not reduce another person’s balance, so the team balance is the sum of individual shortfalls only where targets are set per person.',
   can:'Bookings made in this month that were later cancelled with reason "Customer Requested". They are not counted in Achieved. Other cancellation reasons (ReBooking, Non Payment, Other) are left out.'};
@@ -1223,22 +1240,22 @@ function drill(scope,ix,kind,silent){
   const L_=v=>`<td class="l">${v}</td>`,R_=v=>`<td>${v}</td>`;
   if(kind==='ach'||kind==='can'){
     const L=S.bk.filter(b=>kind==='ach'?!b.cancelled:b.cancelled).slice().sort((a,b)=>a.bookingDate.localeCompare(b.bookingDate));const tv=L.reduce((s,b)=>s+cr(b.value),0);
-    rowsX.push(['Booking Date','Project','Sub Project','Unit','Customer','Customer Code','Booked By','AGM','GM','Team','Status',kind==='can'?'Cancellation Reason':'Credited From','Value Cr']);
-    L.forEach(b=>rowsX.push([b.bookingDate,b.project,b.subProject||'',b.unit,b.customerName,b.customerCode,b.stamp.names.fls,b.stamp.names.agm,b.stamp.names.gm,b.stamp.team,b.status,kind==='can'?(b.cancelReason||''):({auto:'Team history',erp:'ERP columns',manual:'Manual'}[b.stamp.by]||''),+f2(cr(b.value))]));
-    head=['Date','Project','Unit','Customer','Booked by','AGM','GM','Status','₹ Cr'];
-    rows=L.map(b=>L_(fmtDate(b.bookingDate))+L_(esc(b.project)+(b.subProject&&norm(b.subProject)!==norm(b.project)?` <span class="mu">· ${esc(b.subProject)}</span>`:''))+L_(`<b>${esc(b.unit)}</b>`)+L_(esc(b.customerName))+L_(esc(b.stamp.names.fls))+L_(esc(b.stamp.names.agm))+L_(esc(b.stamp.names.gm))+L_(esc(kind==='can'?(b.cancelReason||b.status):b.status))+R_(f2(cr(b.value))));
-    foot=L.length?`<td class="l" colspan="8">Total · ${L.length} booking(s)</td><td>${f2(tv)}</td>`:null;sum=`${L.length} booking(s) · ${inr(tv)}`;
+    rowsX.push(['Booking Date','Project','Sub Project','Unit','Customer','Customer Code','Source','Sub Source','Booked By','AGM','GM','Team','Status',kind==='can'?'Cancellation Reason':'Credited From','Value ₹','Value ₹ Cr']);
+    L.forEach(b=>rowsX.push([b.bookingDate,b.project,b.subProject||'',b.unit,b.customerName,b.customerCode,b.source||'',b.subSource||'',(b.stamp.names||{}).fls,(b.stamp.names||{}).agm,(b.stamp.names||{}).gm,b.stamp.team,b.status,kind==='can'?(b.cancelReason||''):({auto:'Team history',erp:'ERP columns',manual:'Manual'}[b.stamp.by]||''),Math.round(b.value||0),+f2(cr(b.value))]));
+    head=['Date','Project','Unit','Customer','Source','Sub source','Booked by','AGM / GM','Value ₹','₹ Cr','Status'];
+    rows=L.map(b=>L_(fmtDate(b.bookingDate))+L_(esc(b.project)+(b.subProject&&norm(b.subProject)!==norm(b.project)?` <span class="mu">· ${esc(b.subProject)}</span>`:''))+L_(`<b>${esc(b.unit)}</b>`)+L_(esc(b.customerName))+L_(esc(b.source||'—'))+L_(esc(b.subSource||'—'))+L_(esc((b.stamp.names||{}).fls))+L_(esc((b.stamp.names||{}).agm)+((b.stamp.names||{}).gm&&(b.stamp.names||{}).gm!==(b.stamp.names||{}).agm?`<div class="small mu">${esc((b.stamp.names||{}).gm)}</div>`:''))+R_(`<span style="white-space:nowrap">${rs(b.value)}</span>`)+R_(f2(cr(b.value)))+L_(`<span class="small">${esc(kind==='can'?(b.cancelReason||b.status):b.status)}</span>`));
+    foot=L.length?`<td class="l" colspan="8">Total · ${L.length} booking(s)</td><td style="white-space:nowrap">${rs(L.reduce((s,b)=>s+(b.value||0),0))}</td><td>${f2(tv)}</td><td></td>`:null;sum=`${L.length} booking(s) · ${inr(tv)}`;
   }else if(kind==='tgt'){
     const L=S.tg.slice().sort((a,b)=>(a.gm+a.agm+a.person).localeCompare(b.gm+b.agm+b.person));
-    rowsX.push(['Project','GM','AGM','Sales Person','Site Visits','Conv %','Units','Value Cr','Based On']);
-    L.forEach(t=>rowsX.push([t.group,pname(t.gmId)||t.gm,pname(t.agmId)||t.agm,t.person?(pname(t.personId)||t.person):'(AGM/GM level)',t.sv,t.conv,num(t.units),num(t.value),basisOf(t)]));
-    head=['Project','Sales person','AGM','GM','Site visits','Units','₹ Cr','Based on'];
-    rows=L.map(t=>L_(esc(t.group))+L_(t.person?esc(pname(t.personId)||t.person):'<span class="badge">AGM / GM level</span>')+L_(esc(pname(t.agmId)||t.agm))+L_(esc(pname(t.gmId)||t.gm))+R_(t.sv||'')+R_(num(t.units))+R_(f2(t.value))+L_(basisOf(t)));
-    foot=L.length?`<td class="l" colspan="4">Total · ${L.length} row(s)</td><td>${S.node.tSV}</td><td>${S.node.tU}</td><td>${f2(S.node.tV)}</td><td></td>`:null;sum=`${S.node.tU} units · ${inr(S.node.tV)}`;
+    rowsX.push(['Sales Person','AGM','GM','Target Units','Target Value ₹','Target Value ₹ Cr','Based On']);
+    L.forEach(t=>rowsX.push([t.person?(pname(t.personId)||t.person):'(AGM/GM level)',pname(t.agmId)||t.agm,pname(t.gmId)||t.gm,num(t.units),Math.round(num(t.value)*1e7),num(t.value),basisOf(t)]));
+    head=['Sales person','AGM','GM','Target units','Target ₹','Target ₹ Cr','Based on'];
+    rows=L.map(t=>L_(t.person?esc(pname(t.personId)||t.person):'<span class="badge">AGM / GM level</span>')+L_(esc(pname(t.agmId)||t.agm))+L_(esc(pname(t.gmId)||t.gm))+R_(num(t.units))+R_(rs(num(t.value)*1e7))+R_(f2(t.value))+L_(basisOf(t)));
+    foot=L.length?`<td class="l" colspan="3">Total · ${L.length} row(s)</td><td>${S.node.tU}</td><td>${rs(S.node.tV*1e7)}</td><td>${f2(S.node.tV)}</td><td></td>`:null;sum=`${S.node.tU} units · ${inr(S.node.tV)}`;
   }else{
     const byP={};const P_=k=>byP[k]=byP[k]||{name:k,tU:0,aU:0,tV:0,aV:0};
     S.tg.forEach(t=>{if(!t.person)return;const x=P_(pname(t.personId)||t.person);x.tU+=num(t.units);x.tV+=num(t.value)});
-    S.bk.forEach(b=>{if(b.cancelled)return;const x=P_(b.stamp.names.fls);x.aU++;x.aV+=cr(b.value)});
+    S.bk.forEach(b=>{if(b.cancelled)return;const x=P_((b.stamp.names||{}).fls||'Not linked');x.aU++;x.aV+=cr(b.value)});
     const L=Object.values(byP).map(x=>Object.assign(x,{gU:Math.max(x.tU-x.aU,0),gV:Math.max(x.tV-x.aV,0)})).sort((a,b)=>b.gV-a.gV||b.gU-a.gU||a.name.localeCompare(b.name));
     rowsX.push(['Sales Person','Target Units','Achieved Units','Yet Units','Target Cr','Achieved Cr','Yet Cr','Achievement %']);
     L.forEach(x=>rowsX.push([x.name,x.tU,x.aU,x.gU,+f2(x.tV),+f2(x.aV),+f2(x.gV),pct(x.aV,x.tV)]));
@@ -1248,21 +1265,21 @@ function drill(scope,ix,kind,silent){
     sum=`${inr(gV)} still to go${M===curMonth()?' · '+daysLeft(M)+' day(s) left':''}`;
   }
   DRILL.last=rowsX;DRILL.lastName=`${S.title} ${DRILL_KIND[kind]} ${M}`;if(silent)return;
-  const views=[['ach','Achieved'],['tgt','Target'],['yet','Yet to achieve'],['can','Cancelled']];
+  const views=[['tgt','Target'],['ach','Achieved'],['yet','Yet to achieve'],['can','Cancelled']];
   openModal(`<div class="modal-header"><div><h3>${esc(DRILL_KIND[kind])} — ${esc(S.title)}</h3><div class="modal-sub">${monthLabel(M)} · ${sum}</div></div><button type="button" class="modal-close" aria-label="Close" onclick="closeModal()">×</button></div>
    <div class="modal-views">${views.map(([k,l])=>`<button type="button" class="${k===kind?'active':''}" onclick="drill('${scope}',${ix},'${k}')">${l}</button>`).join('')}</div>
    <div class="modal-note"><b>How this is calculated:</b> ${DRILL_HOW[kind]}</div>
-   <div class="modal-body"><table class="modal-table stack"><thead><tr>${head.map((x,i)=>`<th class="${i<(kind==='yet'?1:kind==='tgt'?4:8)?'l':''}">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r}</tr>`).join('')||`<tr><td class="l" colspan="${head.length}" style="text-align:center;color:var(--muted);padding:24px">Nothing to show for ${monthLabel(M)}.</td></tr>`}</tbody>${foot?`<tfoot><tr>${foot}</tr></tfoot>`:''}</table></div>
+   <div class="modal-body"><table class="modal-table stack"><thead><tr>${head.map((x,i)=>`<th class="${i<(kind==='yet'?1:kind==='tgt'?3:8)||(kind==='ach'||kind==='can')&&i===10?'l':''}">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r}</tr>`).join('')||`<tr><td class="l" colspan="${head.length}" style="text-align:center;color:var(--muted);padding:24px">Nothing to show for ${monthLabel(M)}.</td></tr>`}</tbody>${foot?`<tfoot><tr>${foot}</tr></tfoot>`:''}</table></div>
    <div class="modal-footer"><span class="modal-count">${rows.length} record(s)</span><button type="button" class="btn btn-accent" onclick="drillExport()">${SVG(IC.download)}Download Excel</button></div>`,'big');
 }
 async function drillExport(){await ensureXLSX();if(!DRILL||!DRILL.last)return;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(DRILL.last),'Data');XLSX.writeFile(wb,slug(DRILL.lastName)+'.xlsx')}
 
 async function exportDash(){await ensureXLSX();
-  const M=UI.month,A=buildAgg(M,UI.team),N=A.nodes;const rows=[['Team','GM','AGM','Sales Person','SV Target','Target Units','Achieved Units','Yet Units','Target Cr','Achieved Cr','Yet Cr','Target Based On','Achievement %','Cancelled']];
+  const M=UI.month,A=buildAgg(M,UI.team),N=A.nodes;const rows=[['Team','GM','AGM','Sales Person','Target Units','Achieved Units','Yet Units','Target Cr','Achieved Cr','Yet Cr','Target Based On','Achievement %','Cancelled']];
   A.teams.forEach(tk=>N[tk].kids.forEach(gk=>N[gk].kids.forEach(ak=>N[ak].kids.forEach(fk=>{const f=N[fk];
-    rows.push([N[tk].id,pname(N[gk].id),pname(N[ak].id),pname(f.id),f.tSV,f.tU,f.aU,Math.max(f.tU-f.aU,0),+f2(f.tV),+f2(f.aV),+f2(Math.max(f.tV-f.aV,0)),nodeBasis(f),nodeBasis(f)==='Units'?pct(f.aU,f.tU):pct(f.aV,f.tV),f.cU])}))));
-  const bk=[['Booking Date','Project','Sub Project','Unit','Customer Code','Customer','Value Cr','Booked By','AGM','GM','Team','Status','Cancellation Reason','Counted','Stamp Source']];
-  A.bks.forEach(b=>bk.push([b.bookingDate,b.project,b.subProject||'',b.unit,b.customerCode,b.customerName,+f2(cr(b.value)),b.bookedBy,b.stamp.names.agm,b.stamp.names.gm,b.stamp.team,b.status,b.cancelReason||'',b.cancelled?'No – cancelled':'Yes',b.stamp.by]));
+    rows.push([N[tk].id,pname(N[gk].id),pname(N[ak].id),pname(f.id),f.tU,f.aU,Math.max(f.tU-f.aU,0),+f2(f.tV),+f2(f.aV),+f2(Math.max(f.tV-f.aV,0)),nodeBasis(f),nodeBasis(f)==='Units'?pct(f.aU,f.tU):pct(f.aV,f.tV),f.cU])}))));
+  const bk=[['Booking Date','Project','Sub Project','Unit','Customer Code','Customer','Source','Sub Source','Value ₹','Value Cr','Booked By','AGM','GM','Team','Status','Cancellation Reason','Counted','Stamp Source']];
+  A.bks.forEach(b=>bk.push([b.bookingDate,b.project,b.subProject||'',b.unit,b.customerCode,b.customerName,b.source||'',b.subSource||'',Math.round(b.value||0),+f2(cr(b.value)),b.bookedBy,(b.stamp.names||{}).agm,(b.stamp.names||{}).gm,b.stamp.team,b.status,b.cancelReason||'',b.cancelled?'No – cancelled':'Yes',b.stamp.by]));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Target vs Achieved');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(bk),'Bookings');
   XLSX.writeFile(wb,`MP_Incentive_${M}${UI.team?'_'+UI.team:''}.xlsx`);
 }
@@ -1348,7 +1365,7 @@ async function importBookingsWB(wb){
   const hi=rows.findIndex(r=>r.some(c=>norm(c)==='booked by'));if(hi<0)throw new Error('Could not find the "BOOKED BY" column. Is this the Sales Customer Detail Report?');
   const H=rows[hi].map(norm);
   const col=(...ns)=>{for(const n of ns){const i=H.indexOf(n);if(i>=0)return i}for(const n of ns){const i=H.findIndex(h=>h.includes(n));if(i>=0)return i}return -1};
-  const C={project:col('project','poject'),sub:col('sub proect','sub project'),unit:col('unit no'),area:col('saleable area'),type:col('unit type'),source:col('enquiry source'),value:col('total flat cost'),reason:col('cancellation reason'),date:col('booking date'),code:col('customer code'),cust:col('customer name'),by:col('booked by'),agm:col('agm name'),gm:col('gm name'),asg:col('assigned to'),status:col('status')};
+  const C={project:col('project','poject'),sub:col('sub proect','sub project'),unit:col('unit no'),area:col('saleable area'),type:col('unit type'),source:col('enquiry source'),subSource:col('enq sub source name','enquiry sub source','sub source'),value:col('total flat cost'),reason:col('cancellation reason'),date:col('booking date'),code:col('customer code'),cust:col('customer name'),by:col('booked by'),agm:col('agm name'),gm:col('gm name'),asg:col('assigned to'),status:col('status')};
   ['project','unit','date','code','by','status','value'].forEach(k=>{if(C[k]<0)throw new Error('Missing column: '+k)});
   const ex=new Map(DB.bookings.map(b=>[b.id,b]));const out=new Map();const R={total:0,added:0,updated:0,newCancel:0,stamped:0,unst:0};
   const g=(r,k)=>C[k]>=0?r[C[k]]:'';const t=v=>String(v==null?'':v).trim();
@@ -1356,7 +1373,7 @@ async function importBookingsWB(wb){
   const legacy=[]; // ids saved before sub-project was part of the key
   for(let i=hi+1;i<rows.length;i++){const r=rows[i];if(!t(g(r,'project'))||(!t(g(r,'code'))&&!t(g(r,'cust'))))continue;
     const bd=parseDate(g(r,'date'));if(!bd)continue;R.total++;
-    const b={project:t(g(r,'project')),subProject:t(g(r,'sub')),unit:t(g(r,'unit')),area:num(g(r,'area')),unitType:t(g(r,'type')),source:t(g(r,'source')),value:num(g(r,'value')),bookingDate:bd,month:bd.slice(0,7),
+    const b={project:t(g(r,'project')),subProject:t(g(r,'sub')),unit:t(g(r,'unit')),area:num(g(r,'area')),unitType:t(g(r,'type')),source:t(g(r,'source')),subSource:t(g(r,'subSource')),value:num(g(r,'value')),bookingDate:bd,month:bd.slice(0,7),
       customerCode:t(g(r,'code')),customerName:t(g(r,'cust')),bookedBy:t(g(r,'by')),erpAgm:t(g(r,'agm')),erpGm:t(g(r,'gm')),assignedTo:t(g(r,'asg')),status:t(g(r,'status')),cancelReason:t(g(r,'reason'))};
     b.erpValue=b.value;b.cancelled=/cancel/i.test(b.status);b.void=/transferred/i.test(b.status);b.voidWhy=b.void?'Transferred':'';
     bookingFlags(b);
@@ -1557,17 +1574,17 @@ async function importTeam(file){
    ========================================================= */
 function rTargets(){
   const M=UI.tMonth;const L=DB.targets.filter(t=>t.month===M);
-  const T=L.reduce((s,t)=>{s.u+=num(t.units);s.v+=num(t.value);s.sv+=num(t.sv);return s},{u:0,v:0,sv:0});
+  const T=L.reduce((s,t)=>{s.u+=num(t.units);s.v+=num(t.value);return s},{u:0,v:0});
   const bad=L.filter(t=>(t.person&&!t.personId)||(t.agm&&!t.agmId)||(t.gm&&!t.gmId));
   return `<div class="card"><div class="row"><h3 style="margin:0">Monthly targets</h3><input type="month" value="${M}" onchange="UI.tMonth=this.value;render()">
    <span style="flex:1"></span><button class="adm btn or" onclick="$('#tgFile').click()">Upload target Excel</button><input type="file" id="tgFile" accept=".xlsx,.xls" style="display:none" onchange="importTargets(this.files[0])">
    <button class="adm btn gh" onclick="targetTemplate()">Download template</button><button class="adm btn gh" onclick="targetModal()">+ Add row</button><button class="adm btn gh" onclick="loadStarter(false)">Load Dec 2026 team &amp; targets</button><button class="adm btn gh" onclick="loadTeamBTargets(false)">Add Dec 2026 Team B targets</button>${L.length?`<button class="adm btn gh" onclick="copyTargets()">Copy to next month</button><button class="adm btn rd" onclick="clearTargets()">Clear month</button>`:''}</div>
-   <p class="small mu">One row per salesperson per project. "Based on" decides how achievement % is measured: <b>Amount</b> (₹ Cr booked) or <b>Units</b> (number of bookings). If it's left blank, Amount is used when a value is given, otherwise Units. Leave "Sales Person" empty to set a direct AGM-level target (or GM-level if AGM is also empty); that overrides the sum of their team's rows. Uploading replaces the targets for the months in the file.</p>
+   <p class="small mu">One row per salesperson. "Based on" decides how achievement % is measured: <b>Amount</b> (₹ Cr booked) or <b>Units</b> (number of bookings). If it's left blank, Amount is used when a value is given, otherwise Units. Leave "Sales Person" empty to set a direct AGM-level target (or GM-level if AGM is also empty); that overrides the sum of their team's rows. Uploading replaces the targets for the months in the file.</p>
    ${bad.length?`<p class="warn adm">${bad.length} row(s) have names that aren't linked to a person. Add them in Team Structure, or fix the name, then click <a href="#" onclick="relinkTargets();return false">Re-check names</a>.</p>`:''}
-   <div class="tw"><table><thead><tr><th>Project</th><th>GM</th><th>AGM</th><th>Sales Person</th><th class="n">Site Visits</th><th class="n">Conv %</th><th class="n">Units</th><th class="n">Value ₹Cr</th><th>Based on</th><th></th></tr></thead><tbody>
-   ${L.map(t=>`<tr${t.fuzzy&&t.fuzzy.length?` title="Matched by first name only: ${esc(t.fuzzy.join(', '))} — please check"`:''}><td>${esc(t.group)}${t.fuzzy&&t.fuzzy.length?` <span class="badge or">check name</span>`:''}</td><td>${tn(t.gm,t.gmId)}</td><td>${tn(t.agm,t.agmId)}</td><td>${t.person?tn(t.person,t.personId):'<span class="badge">AGM/GM target</span>'}</td>${canEdit('targets')?`<td class="n"><input class="ti" inputmode="numeric" value="${t.sv||0}" onchange="tEdit('${t.id}','sv',this.value)"></td><td class="n"><input class="ti" inputmode="decimal" value="${t.conv||0}" onchange="tEdit('${t.id}','conv',this.value)"></td><td class="n"><input class="ti" inputmode="numeric" value="${num(t.units)}" onchange="tEdit('${t.id}','units',this.value)"></td><td class="n"><input class="ti" inputmode="decimal" value="${num(t.value)}" onchange="tEdit('${t.id}','value',this.value)"></td><td><select onchange="tEdit('${t.id}','basis',this.value)">${['Amount','Units'].map(x=>`<option ${basisOf(t)===x?'selected':''}>${x}</option>`).join('')}</select></td>`:`<td class="n">${t.sv||''}</td><td class="n">${t.conv?t.conv+'%':''}</td><td class="n">${num(t.units)}</td><td class="n">${f2(t.value)}</td><td><span class="badge ${basisOf(t)==='Units'?'':'or'}">${basisOf(t)}</span></td>`}
-   <td class="row" style="gap:4px;flex-wrap:nowrap"><button class="adm btn gh sm" onclick="targetModal('${t.id}')">Edit</button><button class="adm btn gh sm" onclick="delTarget('${t.id}')">✕</button></td></tr>`).join('')||`<tr><td colspan="9" class="mu">No targets for ${monthLabel(M)}.</td></tr>`}
-   ${L.length?`<tr class="tot" id="tTot"><td colspan="4">Total</td><td class="n">${T.sv}</td><td></td><td class="n">${T.u}</td><td class="n">${f2(T.v)}</td><td></td><td></td></tr>`:''}</tbody></table></div></div>`;
+   <div class="tw"><table><thead><tr><th>GM</th><th>AGM</th><th>Sales Person</th><th class="n">Target Units</th><th class="n">Target Value ₹ Cr</th><th class="n">Target Value ₹</th><th>Based on</th><th></th></tr></thead><tbody>
+   ${L.map(t=>`<tr${t.fuzzy&&t.fuzzy.length?` title="Matched by first name only: ${esc(t.fuzzy.join(', '))} — please check"`:''}><td>${tn(t.gm,t.gmId)}${t.fuzzy&&t.fuzzy.length?` <span class="badge or">check name</span>`:''}</td><td>${tn(t.agm,t.agmId)}</td><td>${t.person?tn(t.person,t.personId):'<span class="badge">AGM/GM target</span>'}</td>${canEdit('targets')?`<td class="n"><input class="ti" inputmode="numeric" value="${num(t.units)}" onchange="tEdit('${t.id}','units',this.value)"></td><td class="n"><input class="ti" inputmode="decimal" value="${num(t.value)}" onchange="tEdit('${t.id}','value',this.value)"></td><td class="n small">${rs(num(t.value)*1e7)}</td><td><select onchange="tEdit('${t.id}','basis',this.value)">${['Amount','Units'].map(x=>`<option ${basisOf(t)===x?'selected':''}>${x}</option>`).join('')}</select></td>`:`<td class="n">${num(t.units)}</td><td class="n">${f2(t.value)}</td><td class="n small">${rs(num(t.value)*1e7)}</td><td><span class="badge ${basisOf(t)==='Units'?'':'or'}">${basisOf(t)}</span></td>`}
+   <td class="row" style="gap:4px;flex-wrap:nowrap"><button class="adm btn gh sm" onclick="targetModal('${t.id}')">Edit</button><button class="adm btn gh sm" onclick="delTarget('${t.id}')">✕</button></td></tr>`).join('')||`<tr><td colspan="8" class="mu">No targets for ${monthLabel(M)}.</td></tr>`}
+   ${L.length?`<tr class="tot" id="tTot"><td colspan="3">Total</td><td class="n">${T.u}</td><td class="n">${f2(T.v)}</td><td class="n small">${rs(T.v*1e7)}</td><td></td><td></td></tr>`:''}</tbody></table></div></div>`;
 }
 function tn(txt,id){if(!txt)return '<span class="mu">—</span>';return id?`${esc(pname(id))}${norm(pname(id))!==norm(txt)?` <span class="mu small">(${esc(txt)})</span>`:''}`:`${esc(txt)} <span class="badge or">not linked</span>`}
 function resolveTarget(t){
@@ -1581,11 +1598,11 @@ function resolveTarget(t){
 }
 async function relinkTargets(){const arr=DB.targets.filter(t=>t.month===UI.tMonth).map(t=>resolveTarget(Object.assign({},t)));await Store.putMany('targets',arr);toast('Names re-checked');render()}
 async function targetTemplate(){await ensureXLSX();
-  const rows=[['Month (YYYY-MM)','Project','GM','AGM','Sales Person','Site Visit Target','Conversion %','Target Units','Target Value (Cr)','Target Based On (Units / Amount)']];
+  const rows=[['Month (YYYY-MM)','GM','AGM','Sales Person','Target Units','Target Value (Cr)','Target Based On (Units / Amount)']];
   const L=DB.targets.filter(t=>t.month===UI.tMonth);
-  L.forEach(t=>rows.push([t.month,t.group,t.gm,t.agm,t.person,t.sv,t.conv,num(t.units),num(t.value),basisOf(t)]));
-  if(!L.length)rows.push([UI.tMonth,'MP Rue Radial / Mavis','Karthika','Arun','Anub',20,10,2,2,'Amount']);
-  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:14},{wch:34},{wch:14},{wch:14},{wch:18},{wch:14},{wch:12},{wch:12},{wch:16}];
+  L.forEach(t=>rows.push([t.month,t.gm,t.agm,t.person,num(t.units),num(t.value),basisOf(t)]));
+  if(!L.length)rows.push([UI.tMonth,'Karthika','Arun','Anub',2,2,'Amount']);
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:14},{wch:18},{wch:18},{wch:20},{wch:12},{wch:16},{wch:26}];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Targets');XLSX.writeFile(wb,`MP_Incentive_Targets_${UI.tMonth}.xlsx`);
 }
 async function importTargets(file){
@@ -1593,24 +1610,23 @@ async function importTargets(file){
   const wb=await readWorkbook(file);const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true});
   const hi=rows.findIndex(r=>r.some(c=>norm(c)==='sales person'||norm(c)==='sales persons'));if(hi<0)throw new Error('Header "Sales Person" not found');
   const H=rows[hi].map(norm);const ci=(...ns)=>{for(const n of ns){const i=H.findIndex(h=>h.indexOf(n)===0);if(i>=0)return i}return -1};
-  const C={month:ci('month'),proj:ci('project'),gm:ci('gm'),agm:ci('agm'),per:ci('sales person'),sv:ci('site visit'),conv:ci('conversion','site visit vs'),units:ci('target units','target no','target'),value:ci('target value','value'),basis:ci('target based','based on','basis')};
+  const C={month:ci('month'),gm:ci('gm'),agm:ci('agm'),per:ci('sales person'),units:ci('target units','target no','target'),value:ci('target value','value'),basis:ci('target based','based on','basis')};
   const out=[];let last={proj:'',gm:'',agm:''};
   for(const r of rows.slice(hi+1)){
-    const proj=String(r[C.proj]||'').trim(),gm=String(r[C.gm]||'').trim(),agm=String(r[C.agm]||'').trim(),per=String(r[C.per]||'').trim();
+    const proj='',gm=String(r[C.gm]||'').trim(),agm=String(r[C.agm]||'').trim(),per=String(r[C.per]||'').trim();
     if(/total|team$/i.test(proj+' '+per)&&!per)continue;
     if(!proj&&!gm&&!agm&&!per)continue;
     // merged cells in Excel leave blanks: carry the value from the row above
-    const t={id:uid(),month:parseMonth(C.month>=0?r[C.month]:'')||UI.tMonth,group:proj||last.proj,gm:gm||last.gm,agm:agm||last.agm,person:per,
-      sv:num(r[C.sv]),conv:(v=>v>0&&v<=1?Math.round(v*1000)/10:v)(num(r[C.conv])),units:num(r[C.units]),value:num(r[C.value]),basis:(v=>/unit/i.test(v)?'Units':/amount|value|rs|₹|cr/i.test(v)?'Amount':'')(C.basis>=0?String(r[C.basis]||''):''),by:ME.email,at:nowISO()};
+    const t={id:uid(),month:parseMonth(C.month>=0?r[C.month]:'')||UI.tMonth,group:'',gm:gm||last.gm,agm:agm||last.agm,person:per,
+      sv:0,conv:0,units:num(r[C.units]),value:num(r[C.value]),basis:(v=>/unit/i.test(v)?'Units':/amount|value|rs|₹|cr/i.test(v)?'Amount':'')(C.basis>=0?String(r[C.basis]||''):''),by:ME.email,at:nowISO()};
     last={proj:t.group,gm:t.gm,agm:t.agm};
-    if(!t.units&&!t.value&&!t.sv)continue;out.push(resolveTarget(t))}
+    if(!t.units&&!t.value)continue;out.push(resolveTarget(t))}
   if(!out.length)throw new Error('No target rows found');
   const months=[...new Set(out.map(t=>t.month))];
   if(DB.targets.some(t=>months.includes(t.month))&&!confirm(`Replace existing targets for ${months.map(monthLabel).join(', ')}?`))return;
   await Store.delMany('targets',DB.targets.filter(t=>months.includes(t.month)).map(t=>t.id));await Store.putMany('targets',out);
   // auto-create project groups named in the sheet
-  const ng=[...new Set(out.map(t=>t.group))].filter(g=>g&&!DB.groups.some(x=>norm(x.name)===norm(g))).map(g=>({id:uid(),name:g,projects:autoProjects(g)}));
-  if(ng.length)await Store.putMany('groups',ng);
+  const ng=[];
   await audit('Targets uploaded',`${file.name}: ${out.length} rows for ${months.join(', ')}`);UI.tMonth=months[0];
   const bad=out.filter(t=>(t.person&&!t.personId)||(t.agm&&!t.agmId)||(t.gm&&!t.gmId)).length;
   toast(`${out.length} target rows loaded${bad?` · ${bad} with names not linked`:''}${ng.length?` · ${ng.length} new project(s): map them in Projects`:''}`);render()
@@ -1623,19 +1639,17 @@ function autoProjects(g){ // guess ERP projects from a target project label like
 function targetModal(id){
   const t=id?DB.targets.find(x=>x.id===id):{month:UI.tMonth,group:'',gm:'',agm:'',person:'',sv:0,conv:0,units:0,value:0};
   openModal(`<h3>${id?'Edit':'Add'} target – ${monthLabel(t.month)}</h3><div class="grid2">
-  <label class="f">Project<input id="tP" list="grpDL" value="${esc(t.group)}"><datalist id="grpDL">${DB.groups.map(g=>`<option>${esc(g.name)}</option>`).join('')}</datalist></label>
-  <label class="f">Sales person (blank = AGM/GM target)<input id="tS" value="${esc(t.person)}"></label>
+  <label class="f">Sales person (blank = AGM/GM target)<input id="tS" value="${esc(t.person)}"></label><span></span>
   <label class="f">GM<input id="tG" value="${esc(t.gm)}"></label><label class="f">AGM<input id="tA" value="${esc(t.agm)}"></label>
-  <label class="f">Site visit target<input type="number" id="tV" value="${t.sv}"></label><label class="f">Conversion %<input type="number" id="tC" value="${t.conv}"></label>
   <label class="f">Target based on<select id="tB">${['Amount','Units'].map(b=>`<option ${basisOf(t)===b?'selected':''}>${b}</option>`).join('')}</select></label><span></span>
   <label class="f">Target units<input type="number" id="tU" value="${num(t.units)}"></label><label class="f">Target value (₹ Cr)<input type="number" step="0.01" id="tX" value="${num(t.value)}"></label></div>
   <div class="row"><button class="btn or" onclick="saveTarget('${id||''}')">Save</button><button class="btn gh" onclick="closeModal()">Cancel</button></div>`);
 }
 async function saveTarget(id){
-  const t=Object.assign({},id?DB.targets.find(x=>x.id===id):{id:uid(),month:UI.tMonth},{group:$('#tP').value.trim(),person:$('#tS').value.trim(),gm:$('#tG').value.trim(),agm:$('#tA').value.trim(),sv:num($('#tV').value),conv:num($('#tC').value),units:num($('#tU').value),value:num($('#tX').value),basis:$('#tB').value,by:ME.email,at:nowISO()});
-  resolveTarget(t);await Store.put('targets',t);await audit(id?'Target edited':'Target added',`${t.month} ${t.group} ${t.person||t.agm||t.gm}: ${t.units} units, ${t.value} Cr`);closeModal();render();
+  const t=Object.assign({},id?DB.targets.find(x=>x.id===id):{id:uid(),month:UI.tMonth},{group:'',person:$('#tS').value.trim(),gm:$('#tG').value.trim(),agm:$('#tA').value.trim(),sv:0,conv:0,units:num($('#tU').value),value:num($('#tX').value),basis:$('#tB').value,by:ME.email,at:nowISO()});
+  resolveTarget(t);await Store.put('targets',t);await audit(id?'Target edited':'Target added',`${t.month} ${t.person||t.agm||t.gm}: ${t.units} units, ${t.value} Cr`);closeModal();render();
 }
-async function delTarget(id){if(!confirm('Delete this target row?'))return;const t=DB.targets.find(x=>x.id===id);await Store.del('targets',id);await audit('Target deleted',`${t.month} ${t.group} ${t.person||t.agm}`);render()}
+async function delTarget(id){if(!confirm('Delete this target row?'))return;const t=DB.targets.find(x=>x.id===id);await Store.del('targets',id);await audit('Target deleted',`${t.month} ${t.person||t.agm}`);render()}
 async function clearTargets(){if(!confirm(`Delete all targets for ${monthLabel(UI.tMonth)}?`))return;await Store.delMany('targets',DB.targets.filter(t=>t.month===UI.tMonth).map(t=>t.id));await audit('Targets cleared',UI.tMonth);render()}
 async function copyTargets(){const [y,m]=UI.tMonth.split('-').map(Number);const nm=isoOf(new Date(y,m,1)).slice(0,7);
   if(DB.targets.some(t=>t.month===nm)&&!confirm(`${monthLabel(nm)} already has targets. Replace them?`))return;
@@ -1911,9 +1925,9 @@ async function delUser(id){if(!confirm('Remove access for '+id+'?'))return;await
 /* =========================================================
    MASTERS & CONFIGURATION
    ========================================================= */
-function rMasters(){const T=UI.mt||'desig';const ed=canEdit('masters');const tabs=[['desig','Sales hierarchy'],['projects','Projects'],['status','Unit status'],['teams','Teams'],['rules','Booking rules'],['floors','Floor naming']];
+function rMasters(){const T=UI.mt||'desig';const ed=canEdit('masters');const tabs=[['desig','Sales hierarchy'],['status','Unit status'],['teams','Teams'],['rules','Booking rules'],['floors','Floor naming']];
   let h=`<div class="toggle-tabs" style="margin-bottom:16px;flex-wrap:wrap">${tabs.map(([k,l])=>`<button type="button" class="toggle-tab ${T===k?'active':''}" onclick="UI.mt='${k}';render()">${l}</button>`).join('')}</div>`;const c=CFG();
-  if(T==='projects'){const P={};DB.units.filter(u=>!u.missing).forEach(u=>{const x=P[u.project]=P[u.project]||{subs:new Set(),u:0,a:0,s:0,b:0};x.subs.add(u.sub);x.u++;if(statusInfo(u.status).sellable)x.a++;if(norm(u.status)==='sold')x.s++});
+  if(false){const P={};DB.units.filter(u=>!u.missing).forEach(u=>{const x=P[u.project]=P[u.project]||{subs:new Set(),u:0,a:0,s:0,b:0};x.subs.add(u.sub);x.u++;if(statusInfo(u.status).sellable)x.a++;if(norm(u.status)==='sold')x.s++});
     DB.bookings.forEach(b=>{const x=P[b.project]=P[b.project]||{subs:new Set(),u:0,a:0,s:0,b:0};x.b++});
     h+=`<div class="card"><h3>Projects</h3><p class="small mu" style="margin-top:-6px">ERP projects from the stock and booking reports. "Target project" groups ERP projects the way the target sheet names them (e.g. Kundrathur = Green Bay + Petals…).</p><div class="tw"><table class="stack"><thead><tr><th>ERP project</th><th>Sub projects</th><th class="n">Units</th><th class="n">Sold</th><th class="n">Available</th><th class="n">Bookings</th><th>Target project</th></tr></thead><tbody>
     ${Object.entries(P).sort((a,b)=>natCmp(a[0],b[0])).map(([p,x])=>`<tr><td><b>${esc(p)}</b></td><td class="small">${[...x.subs].filter(s=>s!==p).slice(0,4).map(esc).join(', ')}${x.subs.size>5?' …':''}</td><td class="n">${x.u}</td><td class="n">${x.s}</td><td class="n">${x.a}</td><td class="n">${x.b}</td>
@@ -2010,23 +2024,23 @@ function rMe(){const M=UI.month;const sc=scopeSet(M);
   const me=keys.reduce((s,k)=>{MF.forEach(f=>s[f]+=N[k][f]);return s},zero());const q=pctOf(me);const yV=Math.max(me.tV-me.aV,0);const sk=keys[0]!=null?'n':'',six=keys[0]!=null?KI[keys[0]]:0;
   const dr=k=>sk?`drill('n',${six},'${k}')`:'';
   h+=`<div class="me-head"><span class="sb-av" style="width:54px;height:54px;font-size:18px">${esc(initials(pname(pid)))}</span><div><h2>${esc(pname(pid))}</h2><div class="mu">${a?esc(a.role):''}${a&&a.reportsTo?' · reports to '+esc(pname(a.reportsTo)):''} · ${esc(teamOf(pid,monthEnd(M))||'')}${personById(pid).mobile?' · '+esc(personById(pid).mobile):''}</div></div></div>`;
-  h+=`<div class="hero-split"><div class="hero-half avail" onclick="${dr('ach')}"><div class="hero-top"><div class="lbl">${minL===3||keys.length===0?'My achievement':'My team’s achievement'}</div><span class="hero-chip">${SVG(IC.wallet)}</span></div><div class="big num" data-cu="${me.aV}" data-f="inr">${inr(me.aV)}</div><div class="sub2">${me.aU} booking(s) · ${q==null?'no target':Math.round(q*100)+'% of target'}</div><div class="hero-bar"><div class="fill" style="width:${Math.min(100,(q||0)*100)}%"></div></div></div>
-    <div class="hero-half msp" onclick="${dr('tgt')}"><div class="hero-top"><div class="lbl">Target · ${monthLabel(M)}</div><span class="hero-chip">${SVG(IC.target)}</span></div><div class="big num" data-cu="${me.tV}" data-f="inr">${inr(me.tV)}</div><div class="sub2">${me.tU} units · ${me.tSV} site visits</div><div class="hero-bar"><div class="fill" style="width:${M===curMonth()?paceOf(M)*100:100}%"></div></div></div>
+  h+=`<div class="hero-split"><div class="hero-half msp" onclick="${dr('tgt')}"><div class="hero-top"><div class="lbl">Target · ${monthLabel(M)}</div><span class="hero-chip">${SVG(IC.target)}</span></div><div class="big num" data-cu="${me.tV}" data-f="inr">${inr(me.tV)}</div><div class="sub2">${me.tU} units</div><div class="hero-bar"><div class="fill" style="width:${M===curMonth()?paceOf(M)*100:100}%"></div></div></div>
+    <div class="hero-half avail" onclick="${dr('ach')}"><div class="hero-top"><div class="lbl">${minL===3||keys.length===0?'My achievement':'My team’s achievement'}</div><span class="hero-chip">${SVG(IC.wallet)}</span></div><div class="big num" data-cu="${me.aV}" data-f="inr">${inr(me.aV)}</div><div class="sub2">${me.aU} booking(s) · ${q==null?'no target':Math.round(q*100)+'% of target'}</div><div class="hero-bar"><div class="fill" style="width:${Math.min(100,(q||0)*100)}%"></div></div></div>
     <div class="hero-half sold" onclick="${dr('yet')}"><div class="hero-top"><div class="lbl">Yet to achieve</div><span class="hero-chip">${SVG(IC.hourglass)}</span></div><div class="big num" data-cu="${yV}" data-f="inr">${inr(yV)}</div><div class="sub2">${Math.max(me.tU-me.aU,0)} unit(s)${M===curMonth()?' · '+daysLeft(M)+' day(s) left':''}</div><div class="hero-bar"><div class="fill" style="width:${me.tV?yV/me.tV*100:0}%"></div></div></div></div>`;
   // rank among peers of the same role
-  const peers=a?personRows(A).filter(p=>{const pa=asgAt(p.id,monthEnd(M));return pa&&pa.role===a.role}).sort((x,y)=>y.aV-x.aV):[];const rank=peers.findIndex(p=>p.id===pid)+1;
-  h+=secTitle('My numbers',true)+`<div class="kpi-grid">${tile({l:'Live bookings',v:me.aU,cu:me.aU,f:'int',s:`${inr(me.aV)} booked`,drill:dr('ach')})}${tile({i:1,t:'t2',l:'Achievement',v:q==null?'—':Math.round(q*100)+'%',cu:q==null?null:q*100,f:'pct',s:M===curMonth()?`Pace needed today: ${Math.round(paceOf(M)*100)}%`:'',bar:q,drill:dr('yet')})}
-    ${tile({i:2,t:'t5',l:'Cancelled (customer)',v:me.cU,cu:me.cU,f:'int',s:`${inr(me.cV)} not counted`,drill:dr('can')})}${tile({i:3,t:'t3',l:'Rank this month',v:rank?`#${rank}`:'—',s:rank?`of ${peers.length} ${a.role}(s) by value`:'No bookings yet'})}
+  const peers=a?personRows(A).filter(p=>{const pa=asgAt(p.id,monthEnd(M));return pa&&pa.role===a.role}).sort(rankCmp):[];const rank=peers.findIndex(p=>p.id===pid)+1;
+  h+=secTitle('My numbers',true)+`<div class="kpi-grid">${tile({l:'Live bookings',v:me.aU,cu:me.aU,f:'int',s:`${inr(me.aV)} · ${rs(me.aV*1e7)}`,drill:dr('ach')})}${tile({i:1,t:'t2',l:'Achievement',v:q==null?'—':Math.round(q*100)+'%',cu:q==null?null:q*100,f:'pct',s:M===curMonth()?`Pace needed today: ${Math.round(paceOf(M)*100)}%`:'',bar:q,drill:dr('yet')})}
+    ${tile({i:2,t:'t5',l:'Cancelled (customer)',v:me.cU,cu:me.cU,f:'int',s:`${inr(me.cV)} not counted`,drill:dr('can')})}${tile({i:3,t:'t3',l:'Rank this month',v:rank?`#${rank}`:'—',s:rank?`of ${peers.length} ${a.role}(s) · target met, units, value`:'No bookings yet'})}
     ${tile({i:4,t:'t4',l:'Avg booking value',v:me.aU?inr(me.aV/me.aU):'—',s:'Live bookings this month'})}</div>`;
   // my team
   const kids=[];keys.forEach(k=>N[k].kids.forEach(c=>{if(N[c].id!==pid||N[c].level===3)kids.push(c)}));
   const flat=[];const walk=(k,dp)=>{const n=N[k];flat.push({n,k,dp});if(n.level<3)n.kids.forEach(c=>walk(c,dp+1))};kids.forEach(k=>walk(k,0));
-  if(flat.length>1||(flat.length===1&&flat[0].n.id!==pid))h+=secTitle('My team',true)+`<div class="table-card"><div class="tw" style="max-height:none;border:0"><table class="stack"><thead><tr><th>Name</th><th>Role</th><th class="n">Target ₹ Cr</th><th class="n">Achieved ₹ Cr</th><th class="n">Bookings</th><th style="min-width:140px">Achievement</th></tr></thead><tbody>
-    ${flat.map(({n,k,dp})=>`<tr class="${n.level<3?'l2':''}" style="cursor:pointer" onclick="drill('n',${KI[k]},'ach')"><td style="padding-left:${10+dp*16}px">${esc(pname(n.id))}</td><td>${esc((asgAt(n.id,monthEnd(M))||{}).role||'')}</td><td class="n">${f2(n.tV)}</td><td class="n">${f2(n.aV)}</td><td class="n">${n.aU}</td><td>${barCell(n.aV,n.tV)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  if(flat.length>1||(flat.length===1&&flat[0].n.id!==pid))h+=secTitle('My team',true)+`<div class="table-card"><div class="tw" style="max-height:none;border:0"><table class="stack"><thead><tr><th>Name</th><th>Role</th><th class="n">Target units</th><th class="n">Achieved units</th><th class="n">Target ₹ Cr</th><th class="n">Achieved ₹ Cr</th><th style="min-width:140px">Achievement %</th></tr></thead><tbody>
+    ${flat.map(({n,k,dp})=>`<tr class="${n.level<3?'l2':''}" style="cursor:pointer" onclick="drill('n',${KI[k]},'ach')"><td style="padding-left:${10+dp*16}px">${esc(pname(n.id))}</td><td>${esc((asgAt(n.id,monthEnd(M))||{}).role||'')}</td><td class="n">${n.tU}</td><td class="n">${n.aU}</td><td class="n">${f2(n.tV)}</td><td class="n">${f2(n.aV)}</td><td>${achCell(n)}</td></tr>`).join('')}</tbody></table></div></div>`;
   // my bookings
   const bks=[];keys.forEach(k=>{const w=x=>{bks.push(...N[x].bkl);N[x].kids.forEach(w)};w(k)});bks.sort((x,y)=>y.bookingDate.localeCompare(x.bookingDate));
-  h+=secTitle(`Bookings in ${monthLabel(M)}`,true)+`<div class="table-card"><div class="tw" style="max-height:420px;border:0"><table class="stack"><thead><tr><th>Date</th><th>Project</th><th>Unit</th><th>Customer</th><th>Booked by</th><th>Status</th><th class="n">₹ Cr</th></tr></thead><tbody>
-    ${bks.map(b=>`<tr><td>${fmtDate(b.bookingDate)}</td><td>${esc(b.project)}</td><td><b>${esc(b.unit)}</b></td><td>${esc(b.customerName)}</td><td>${esc(b.stamp.names.fls)}</td><td>${b.cancelled?'<span class="badge rd">Cancelled</span>':`<span class="badge gr">${esc(b.status)}</span>`}</td><td class="n">${f2(cr(b.value))}</td></tr>`).join('')||`<tr><td colspan="7" class="mu">No bookings in ${monthLabel(M)}.</td></tr>`}</tbody></table></div></div>`;
+  h+=secTitle(`Bookings in ${monthLabel(M)}`,true)+`<div class="table-card"><div class="tw" style="max-height:420px;border:0"><table class="stack"><thead><tr><th>Date</th><th>Project</th><th>Unit</th><th>Customer</th><th>Source</th><th>Sub source</th><th>Booked by</th><th>Status</th><th class="n">Value ₹</th><th class="n">₹ Cr</th></tr></thead><tbody>
+    ${bks.map(b=>`<tr><td>${fmtDate(b.bookingDate)}</td><td>${esc(b.project)}</td><td><b>${esc(b.unit)}</b></td><td>${esc(b.customerName)}</td><td>${esc(b.source||'—')}</td><td>${esc(b.subSource||'—')}</td><td>${esc((b.stamp.names||{}).fls)}</td><td>${b.cancelled?'<span class="badge rd">Cancelled</span>':`<span class="badge gr">${esc(b.status)}</span>`}</td><td class="n">${rs(b.value)}</td><td class="n">${f2(cr(b.value))}</td></tr>`).join('')||`<tr><td colspan="10" class="mu">No bookings in ${monthLabel(M)}.</td></tr>`}</tbody></table></div></div>`;
   h+=secTitle('My postings',true)+`<div class="table-card"><div class="tw" style="max-height:none;border:0"><table><thead><tr>${POST_HEAD}</tr></thead><tbody>${postingRows(pid,false)}</tbody></table></div></div>`;
   return h}
 
@@ -2489,17 +2503,17 @@ function levelTable(A,KI,M){const N=A.nodes;const L=UI.lvl||'gm';const lv={gm:1,
   const teamOfKey=k=>{let n=N[k];while(n&&n.parent)n=N[n.parent];return n?n.id:''};
   const rows={};Object.entries(N).forEach(([k,n])=>{if(n.level!==lv||!n.id)return;if(lv===2&&N[n.parent]&&N[n.parent].id===n.id)return;
     const r=rows[n.id]=rows[n.id]||{id:n.id,keys:[],teams:new Set(),tV:0,aV:0,tU:0,aU:0,cU:0,bU:0,bA:0};r.keys.push(k);r.teams.add(teamOfKey(k));['tV','aV','tU','aU','cU','bU','bA'].forEach(f=>r[f]+=n[f]||0)});
-  const R=Object.values(rows).sort((x,y)=>(y.tV-x.tV)||(y.aV-x.aV));const tot=R.reduce((s,r)=>{['tV','aV','tU','aU'].forEach(f=>s[f]+=r[f]);s.yV+=Math.max(r.tV-r.aV,0);s.yU+=Math.max(r.tU-r.aU,0);return s},{tV:0,aV:0,tU:0,aU:0,yV:0,yU:0});
+  const R=Object.values(rows).sort(pctCmp);const tot=R.reduce((s,r)=>{['tV','aV','tU','aU'].forEach(f=>s[f]+=r[f]);s.yV+=Math.max(r.tV-r.aV,0);s.yU+=Math.max(r.tU-r.aU,0);return s},{tV:0,aV:0,tU:0,aU:0,yV:0,yU:0});
   const pace=M===curMonth()?paceOf(M):(M<curMonth()?1:0);
   const st=r=>{const p=pctOf(r);if(p==null)return '<span class="badge mu">No target</span>';if(p>=1)return '<span class="badge gr">Achieved</span>';if(p>=pace-1e-9)return '<span class="badge gr">On track</span>';return '<span class="badge or">Behind</span>'};
   const lbl={gm:'GM',agm:'AGM / DGM',fls:'Salesperson (FLS)'}[L];
   const onTrack=R.filter(r=>{const p=pctOf(r);return p!=null&&p>=pace-1e-9}).length;
   return secTitle('Target vs achieved by GM, AGM and FLS',true)+`<div class="table-card"><div class="row" style="justify-content:space-between;padding:14px 16px;flex-wrap:wrap;gap:10px">
     <div class="toggle-tabs">${[['gm','GM'],['agm','AGM'],['fls','FLS']].map(([k,l])=>`<button type="button" class="toggle-tab ${L===k?'active':''}" onclick="UI.lvl='${k}';render()">${l}-wise</button>`).join('')}</div>
-    <span class="small mu">${R.length} ${lbl}(s) · ${onTrack} on track or achieved · ${monthLabel(M)}</span></div>
-   <div class="tw" style="max-height:520px;border:0"><table class="stack"><thead><tr><th>${lbl}</th><th>Team</th><th class="n">Target ₹ Cr</th><th class="n">Achieved ₹ Cr</th><th class="n">Yet to achieve ₹ Cr</th><th class="n">Units T / A / Yet</th><th style="min-width:150px">Achievement</th><th>Status</th></tr></thead><tbody>
-   ${R.map(r=>{const y=Math.max(r.tV-r.aV,0),yu=Math.max(r.tU-r.aU,0);return `<tr style="cursor:pointer" onclick="drill('n',${KI[r.keys[0]]},'ach')" title="Click to see the bookings"><td><b>${esc(pname(r.id))}</b></td><td class="small">${esc([...r.teams].filter(Boolean).join(', '))}</td><td class="n">${f2(r.tV)}</td><td class="n">${f2(r.aV)}</td><td class="n" style="${y>0?'color:#C2541B;font-weight:600':''}">${f2(y)}</td><td class="n">${r.tU} / ${r.aU} / ${yu}</td><td>${barCell(r.aV,r.tV)}</td><td>${st(r)}</td></tr>`}).join('')||`<tr><td colspan="8" class="mu">No ${lbl} targets or bookings for ${monthLabel(M)}.</td></tr>`}
-   ${R.length?`<tr class="tot"><td colspan="2">Total</td><td class="n">${f2(tot.tV)}</td><td class="n">${f2(tot.aV)}</td><td class="n">${f2(tot.yV)}</td><td class="n">${tot.tU} / ${tot.aU} / ${tot.yU}</td><td>${barCell(tot.aV,tot.tV)}</td><td></td></tr>`:''}</tbody></table></div></div>`}
+    <span class="small mu">${R.length} ${lbl}(s) · ${onTrack} on track or achieved · ${monthLabel(M)} · highest achievement % first</span></div>
+   <div class="tw" style="max-height:520px;border:0"><table class="stack"><thead><tr><th class="n">#</th><th>${lbl}</th><th>Team</th><th class="n">Target units</th><th class="n">Achieved units</th><th class="n">Yet units</th><th class="n">Target ₹ Cr</th><th class="n">Achieved ₹ Cr</th><th class="n">Yet ₹ Cr</th><th style="min-width:150px">Achievement %</th><th>Status</th></tr></thead><tbody>
+   ${R.map((r,i)=>{const y=Math.max(r.tV-r.aV,0),yu=Math.max(r.tU-r.aU,0),oc=`drill('n',${KI[r.keys[0]]},`;return `<tr style="cursor:pointer" onclick="${oc}'ach')" title="Click to see the bookings"><td class="n mu">${i+1}</td><td><b>${esc(pname(r.id))}</b></td><td class="small">${esc([...r.teams].filter(Boolean).join(', '))}</td><td class="n">${r.tU}</td><td class="n">${r.aU}</td><td class="n" style="${yu>0?'color:#C2541B;font-weight:600':''}">${yu}</td><td class="n">${f2(r.tV)}</td><td class="n">${f2(r.aV)}</td><td class="n" style="${y>0?'color:#C2541B;font-weight:600':''}">${f2(y)}</td><td>${achCell(r)}</td><td>${st(r)}</td></tr>`}).join('')||`<tr><td colspan="11" class="mu">No ${lbl} targets or bookings for ${monthLabel(M)}.</td></tr>`}
+   ${R.length?`<tr class="tot"><td></td><td colspan="2">Total</td><td class="n">${tot.tU}</td><td class="n">${tot.aU}</td><td class="n">${tot.yU}</td><td class="n">${f2(tot.tV)}</td><td class="n">${f2(tot.aV)}</td><td class="n">${f2(tot.yV)}</td><td>${barCell(tot.aV,tot.tV)}</td><td></td></tr>`:''}</tbody></table></div></div>`}
 
 start();
 </script>
