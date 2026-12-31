@@ -92,6 +92,11 @@ body.wm-off .watermark{display:none}
 .sb-toggle{appearance:none;border:none;background:transparent;color:var(--muted);width:34px;height:34px;border-radius:10px;display:grid;place-items:center;cursor:pointer;flex-shrink:0;transition:background .2s,color .2s}
 .sb-toggle:hover{background:var(--surface-3);color:var(--ink)}.sb-toggle svg{width:19px;height:19px}
 .sb-nav{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px 12px 12px;scrollbar-width:thin}
+.mod-sw{display:flex;gap:4px;padding:4px;margin:4px 2px 6px;background:var(--surface-2,#f3f4f8);border:1px solid var(--line);border-radius:12px}
+.mod-sw button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;padding:8px 6px;border-radius:9px;font:600 13px inherit;font-family:inherit;color:var(--muted);cursor:pointer}
+.mod-sw button svg{width:16px;height:16px}
+.mod-sw button.on{background:#2B2A8C;color:#fff;box-shadow:0 2px 6px rgba(43,42,140,.25)}
+.app[data-collapsed="collapsed"] .mod-sw{flex-direction:column}.app[data-collapsed="collapsed"] .mod-sw span{display:none}
 .sb-lbl{font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--faint);font-weight:500;padding:14px 10px 6px;white-space:nowrap}
 .sb-item,.pm-item{appearance:none;border:none;background:transparent;width:100%;display:flex;align-items:center;gap:13px;padding:0 12px;height:42px;border-radius:12px;color:var(--ink);opacity:.86;font-size:14.5px;font-weight:400;cursor:pointer;position:relative;text-align:left;white-space:nowrap;transition:background .18s,color .18s,opacity .18s,box-shadow .25s}
 .sb-item svg,.pm-item svg{width:20px;height:20px;flex-shrink:0}
@@ -459,7 +464,7 @@ html:not([data-theme="dark"]) .watermark{display:none}
 html:not([data-theme="dark"]) .topbar,html:not([data-theme="dark"]) .sb,html:not([data-theme="dark"]) .card,html:not([data-theme="dark"]) .chart-card,html:not([data-theme="dark"]) .filter-bar,html:not([data-theme="dark"]) .table-card,html:not([data-theme="dark"]) .last-updated-badge,html:not([data-theme="dark"]) .ikpi,html:not([data-theme="dark"]) .stk-blk,html:not([data-theme="dark"]) .box{background:#FFFFFF;-webkit-backdrop-filter:none;backdrop-filter:none}
 html:not([data-theme="dark"]) input,html:not([data-theme="dark"]) select,html:not([data-theme="dark"]) textarea{background:#FFFFFF}
 
-.rp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.rp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .rp-tile{display:flex;flex-direction:column;gap:8px;text-align:center;padding:22px 18px;border:1.5px dashed #CBD2DC;border-radius:16px;cursor:pointer;transition:border-color .2s,background .2s,transform .2s;min-height:170px}
 .rp-tile:hover,.rp-tile.drag{border-color:var(--accent);background:rgba(232,123,37,.05);transform:translateY(-2px)}
 .rp-tile.ok{border-style:solid;border-color:#3F9585;background:rgba(63,149,133,.06)}
@@ -648,7 +653,7 @@ const SUPER_ADMINS = ["saravanan@mpdevelopers.com"];
 // Cancellation reasons shown as "Cancelled". Other reasons (ReBooking Cancellation, Other, Due to Non Payment) are left out of the dashboard.
 const SHOW_CANCEL_REASONS = ['customer requested'];
 const DEMO = !firebaseConfig.apiKey || firebaseConfig.apiKey.indexOf('PASTE') === 0;
-const COLS = ['people','assignments','groups','bookings','targets','users','audit','units','staffing','config','approles'];
+const COLS = ['people','assignments','groups','bookings','targets','users','audit','units','staffing','config','approles','receipts','crmtargets'];
 const ROLES = ['CSMO','VP','Senior GM','Team Head','GM','DGM','AGM','FLS'];
 const LEVEL = {'CSMO':1,'VP':2,'Senior GM':2,'Team Head':2,'GM':3,'DGM':4,'AGM':4,'FLS':5};
 let DB = {}; COLS.forEach(c => DB[c] = []);
@@ -918,27 +923,38 @@ const IC={
   logout:'<path d="M9.5 20.5h-4a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2h4"/><path d="m15 16.5 4.5-4.5L15 7.5M19.5 12H9.5"/>',
 };
 const NAV=[
-  {group:'Overview'},
-  {id:'dash',label:'Management dashboard',short:'Mgmt',icon:'grid',dock:1},
-  {id:'me',label:'My dashboard',short:'Me',icon:'home',dock:1},
-  {id:'perf',label:'Performance',icon:'users'},
-  {group:'Sales'},
-  {id:'stock',label:'Stock',icon:'building',dock:1},
-  {group:'Planning'},
-  {id:'targets',label:'Targets',icon:'target'},
-  {id:'team',label:'Team Structure',icon:'network',badge:'unlinked'},
+  {group:'Overview',mod:'sales'},
+  {id:'dash',label:'Management dashboard',short:'Mgmt',icon:'grid',dock:1,mod:'sales'},
+  {id:'me',label:'My dashboard',short:'Me',icon:'home',dock:1,mod:'sales'},
+  {id:'perf',label:'Performance',icon:'users',mod:'sales'},
+  {group:'Sales',mod:'sales'},
+  {id:'stock',label:'Stock',icon:'building',dock:1,mod:'sales'},
+  {group:'Planning',mod:'sales'},
+  {id:'targets',label:'Targets',icon:'target',mod:'sales'},
+  {id:'team',label:'Team Structure',icon:'network',badge:'unlinked',mod:'sales'},
+  {group:'CRM',mod:'crm'},
+  {id:'crm',label:'CRM dashboard',short:'CRM',icon:'grid',dock:1,mod:'crm'},
+  {id:'crmrcpt',label:'Collections',icon:'wallet',dock:1,mod:'crm'},
+  {group:'Planning',mod:'crm'},
+  {id:'crmtgt',label:'Collection targets',short:'Targets',icon:'target',mod:'crm'},
   {group:'Administration'},
   {id:'users',label:'Employee List',short:'Employees',icon:'usercog'},
   {id:'access',label:'App Roles',icon:'key'},
-  {id:'masters',label:'Masters',icon:'calendar'},
+  {id:'masters',label:'Masters',icon:'calendar',mod:'sales'},
   {id:'upload',label:'Upload reports',short:'Upload',icon:'upload'},
   {id:'audit',label:'Audit log',icon:'shield'},
 ];
+const MODS=[['sales','Sales',IC.trend],['crm','CRM',IC.wallet]];
+function modOf(t){const n=NAV.find(x=>x.id===t);return n&&n.mod||''}
+function modsAllowed(){return MODS.filter(([m])=>NAV.some(n=>n.id&&n.mod===m&&navVisible(n)))}
+function curMod(){const al=modsAllowed().map(x=>x[0]);let m=UI.mod||store.get('mpMod','sales');if(!al.includes(m))m=al[0]||'sales';return m}
+function setMod(m){UI.mod=m;try{store.put('mpMod',m)}catch(e){}const first=NAV.find(n=>n.id&&n.mod===m&&navVisible(n));if(first)go(first.id);else render()}
 const TABS=NAV.filter(n=>n.id&&n.id[0]!=='_').map(n=>[n.id,n.label]);
 const PAGE_INFO={dash:['Management Dashboard','Sales vs target and stock position across all teams — live from IN4 ERP.'],me:['My Dashboard','Your target, your team, your projects and your bookings.'],perf:['Performance','Every salesperson, AGM and GM against their target.'],reports:['Reports','Bookings and achievement over the last months.'],
+  crm:['CRM Dashboard','Collections against target, by CRM person — live from the IN4 Collection Register.'],crmrcpt:['Collections','Every receipt from the IN4 Collection Register Report.'],crmtgt:['Collection Targets','Monthly collection target per CRM person.'],
   bookings:['Bookings','Every booking and the team it is credited to.'],stock:['Saleable Stock','Every unit from the IN4 Sales & Stock Summary Report, floor by floor.'],targets:['Targets','Monthly targets per salesperson.'],staff:['Staffing','Which employees work on which project or sub project. Staffing also decides which projects they can see.'],team:['Team Structure','Who reports to whom, with full posting history.'],
   users:['Employee List','Every employee with code, group, designation, company, mail, contact, app roles and sales reporting line.'],access:['Application Roles','Create roles, choose their pages, and map employees to them.'],masters:['Masters & Configuration','Roles, projects and project access, unit statuses, teams, booking rules and floor naming.'],
-  upload:['Upload Reports','Load the two IN4 reports: bookings and stock.'],audit:['Audit Log','Every change, who made it and when.']};
+  upload:['Upload Reports','Load the IN4 reports: bookings, stock and collections.'],audit:['Audit Log','Every change, who made it and when.']};
 function canSee(t){return !!t&&t[0]&&t[0][0]!=='_'?access(t[0])!=='none':!!t}
 function navVisible(n){return n.id[0]==='_'||canSee([n.id,n.label])}
 const store={get:(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},put:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
@@ -974,7 +990,9 @@ function navItem(n,cls){const badge=n.badge==='unlinked'&&isAdmin()?unlinkedCoun
 function unlinkedCount(){const from=monthsBack(curMonth(),3)[0];return DB.bookings.filter(b=>b.month>=from&&!b.void&&!b.hiddenCancel&&!(b.stamp&&b.stamp.ok)).length}
 function navGo(id){closePops();if(id==='_theme')return toggleTheme();if(id==='_print')return window.print();go(id)}
 function renderShell(){
-  const vis=NAV.filter(n=>n.group?true:navVisible(n));const out=[];
+  const mod=curMod(),mods=modsAllowed();
+  const vis=NAV.filter(n=>(!n.mod||n.mod===mod)&&(n.group?true:navVisible(n)));const out=[];
+  if(mods.length>1)out.push(`<div class="mod-sw">${mods.map(([m,l,ic])=>`<button type="button" class="${m===mod?'on':''}" onclick="setMod('${m}')" title="${l}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic}</svg><span>${l}</span></button>`).join('')}</div>`);
   vis.forEach((n,i)=>{if(n.group){const nx=vis.slice(i+1).find(x=>x.group||navVisible(x));if(!nx||nx.group)return;out.push(`<div class="sb-lbl"><span>${n.group}</span></div>`)}else out.push(navItem(n,'sb-item'))});
   $('#sbNav').innerHTML=out.join('');
   const items=vis.filter(n=>!n.group);
@@ -1006,9 +1024,9 @@ window.addEventListener('popstate',e=>{const st=e.state||{};const h=(location.ha
   closeModal&&$('#modal').style.display==='flex'&&closeModal();closePops();TAB=tab;UI.arEdit=st.ar||(tab==='access'&&h[1])||null;UI.arSel=null;_roleForm=null;render()});
 let CHARTS=[],CHART_CFG=[];
 function render(){AGG={};_cfg=null;CFG();CHART_CFG=[];CHARTS.forEach(c=>{try{c.destroy()}catch(e){}});CHARTS=[];
-  if(TAB==='reports'||TAB==='staff'||TAB==='bookings')TAB='dash';if(access(TAB)==='none'){const f=TABS.find(t=>access(t[0])!=='none');TAB=f?f[0]:'me'}EDITING=canEdit(TAB);renderShell();
-  const f={dash:rHome,me:rMe,perf:rPerf,stock:rStock,targets:rTargets,team:rTeam,users:rUsers,access:rAccess,masters:rMasters,upload:rUpload,audit:rAudit}[TAB]||rHome;
-  let body=f();if(!['dash','perf','reports','me'].includes(TAB))body=pageHead(TAB)+body;
+  if(TAB==='reports'||TAB==='staff'||TAB==='bookings')TAB='dash';if(access(TAB)==='none'){const f=TABS.find(t=>access(t[0])!=='none'&&(!modOf(t[0])||modOf(t[0])===curMod()))||TABS.find(t=>access(t[0])!=='none');TAB=f?f[0]:'me'}if(modOf(TAB))UI.mod=modOf(TAB);EDITING=canEdit(TAB);renderShell();
+  const f={dash:rHome,me:rMe,perf:rPerf,stock:rStock,targets:rTargets,team:rTeam,users:rUsers,access:rAccess,masters:rMasters,upload:rUpload,audit:rAudit,crm:rCrm,crmrcpt:rCrmRcpt,crmtgt:rCrmTgt}[TAB]||rHome;
+  let body=f();if(!['dash','perf','reports','me','crm'].includes(TAB))body=pageHead(TAB)+body;
   $('#app').innerHTML=body;if(!canEdit(TAB))document.querySelectorAll('#app .adm').forEach(e=>e.remove());afterRender()}
 function pageHead(t,extra){const [h,p]=PAGE_INFO[t]||['',''];
   return `<div class="page-head"><div><p class="ph-eyebrow">Created by ERP Team Saravanan</p><h1>${h}</h1><p>${p}</p></div><div class="ph-actions">${extra||''}
@@ -1748,7 +1766,7 @@ async function login(){try{await auth.signInWithEmailAndPassword($('#lE').value.
 /* =========================================================
    MP SALES ERP — masters, page access, users, stock, staffing, dashboards
    ========================================================= */
-const PAGES=[['dash','Management dashboard'],['me','My dashboard'],['perf','Performance'],['stock','Stock'],['targets','Targets'],['team','Team Structure'],['users','Employee List'],['access','App Roles'],['masters','Masters'],['upload','Upload reports'],['audit','Audit log']];
+const PAGES=[['dash','Management dashboard'],['me','My dashboard'],['perf','Performance'],['stock','Stock'],['targets','Targets'],['team','Team Structure'],['crm','CRM dashboard'],['crmrcpt','CRM Collections'],['crmtgt','CRM Collection targets'],['users','Employee List'],['access','App Roles'],['masters','Masters'],['upload','Upload reports'],['audit','Audit log']];
 const ALL_EDIT=Object.fromEntries(PAGES.map(p=>[p[0],'edit']));
 const DEF_CFG={
   profiles:{
@@ -1822,20 +1840,22 @@ async function importStockWB(wb){
 }
 
 function reportKind(wb){const rows=readRows(wb.Sheets[wb.SheetNames[0]]).slice(0,15).map(r=>r.map(norm));
+  if(rows.some(r=>r.includes('receipt submitted by')))return 'collection';
   if(rows.some(r=>r.includes('booked by')))return 'bookings';
   if(rows.some(r=>r.includes('unit no')&&r.includes('status')))return 'stock';return ''}
 let UP_FILES={};
 async function upPick(slot,f){if(!f)return;try{const wb=await readWorkbook(f);const k=reportKind(wb);
-  if(!k)return toast(`${f.name}: not recognised — expected the Sales Customer Detail Report or the Sales & Stock Summary Report`,'err');
-  if(k!==slot)toast(`${f.name} is the ${k==='stock'?'Sales & Stock Summary':'Sales Customer Detail'} report — moved to box ${k==='stock'?2:1}`);
+  if(!k)return toast(`${f.name}: not recognised — expected the Sales Customer Detail Report, the Sales & Stock Summary Report or the Collection Register Report`,'err');
+  const KN={bookings:['Sales Customer Detail',1],stock:['Sales & Stock Summary',2],collection:['Collection Register',3]};if(k!==slot)toast(`${f.name} is the ${KN[k][0]} report — moved to box ${KN[k][1]}`);
   UP_FILES[k]={name:f.name,wb};render()}catch(e){toast(f.name+': could not read the file — '+e.message,'err')}}
 let UP_ERR=[];
 async function doUpload(){const done=[];UP_ERR=[];
-  for(const k of ['bookings','stock']){const F=UP_FILES[k];if(!F)continue;try{
+  for(const k of ['bookings','stock','collection']){const F=UP_FILES[k];if(!F)continue;try{
+      if(k==='collection'){const R=await importCollectionWB(F.wb);LAST_CRM=R;await audit('Collections uploaded',`${F.name}: ${R.total} receipts, ${R.from} to ${R.to}, ${R.changed} month(s) changed`);done.push(`Collections: ${R.total} receipts`);continue}
       if(k==='bookings'){const res=await importBookingsWB(F.wb);LAST_IMPORT=res;await audit('Bookings uploaded',`${F.name}: ${res.total} rows, ${res.added} new, ${res.updated} updated, ${res.newCancel} newly cancelled${res.removed?', '+res.removed+' removed (not in ERP report)':''}`);done.push(`Bookings: ${res.total} rows`)}
       else{const R=await importStockWB(F.wb);LAST_STOCK=R;await audit('Stock uploaded',`${F.name}: ${R.total} units, ${R.added} new, ${R.changed} changed, ${R.missing} missing`);done.push(`Stock: ${R.total} units`)}}
-    catch(e){console.error(e);UP_ERR.push(`${k==='stock'?'Sales & Stock Summary Report':'Sales Customer Detail Report'} (${F.name}) was NOT loaded: ${e.message}`);toast(`${F.name}: upload failed — ${e.message}`,'err')}}
-  if(done.length&&!(UP_FILES.stock&&!done.some(x=>x.startsWith('Stock')))){try{LAST_SYNC=await syncWithStock()}catch(e){console.error(e);toast('Could not match bookings with stock: '+e.message,'err')}}
+    catch(e){console.error(e);UP_ERR.push(`${{stock:'Sales & Stock Summary Report',bookings:'Sales Customer Detail Report',collection:'Collection Register Report'}[k]} (${F.name}) was NOT loaded: ${e.message}`);toast(`${F.name}: upload failed — ${e.message}`,'err')}}
+  if(done.some(x=>!x.startsWith('Collections'))&&!(UP_FILES.stock&&!done.some(x=>x.startsWith('Stock')))){try{LAST_SYNC=await syncWithStock()}catch(e){console.error(e);toast('Could not match bookings with stock: '+e.message,'err')}}
   UP_FILES={};if(done.length)toast('Loaded · '+done.join(' · '));render()}
 let LAST_SYNC=null;
 let LAST_STOCK=null;
@@ -2059,19 +2079,21 @@ function mgmtStock(){const us=DB.units.filter(u=>!u.missing&&projOK(u.project,u.
      options:{responsive:true,maintainAspectRatio:false,onClick:(e,el)=>{if(el[0]){UI.st=null;stockFilter().project=top[el[0].index][0];go('stock')}},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8}},tooltip:{callbacks:{afterBody:i=>'Value to sell: '+inr(top[i[0].dataIndex][1].v)}}},scales:{x:{stacked:true,grid:{display:false},ticks:{autoSkip:false,maxRotation:40}},y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}},'tall','Tap a project to open its stock.')}</div>`}
 
 /* ---------- Upload page: two reports ---------- */
-function rUpload(){const meta=DB.config.find(x=>x.id==='stockMeta');const lb=DB.audit.filter(a=>a.action==='Bookings uploaded').sort((a,b)=>b.at.localeCompare(a.at))[0];
+function rUpload(){const meta=DB.config.find(x=>x.id==='stockMeta'),crmM=DB.config.find(x=>x.id==='crmMeta');const lb=DB.audit.filter(a=>a.action==='Bookings uploaded').sort((a,b)=>b.at.localeCompare(a.at))[0];
   const rpTile=(k,n,title,erp,desc,last)=>`<label class="rp-tile ${UP_FILES[k]?'ok':''}" id="rp_${k}" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="event.preventDefault();this.classList.remove('drag');upPick('${k}',event.dataTransfer.files[0])">
      <input type="file" accept=".xlsx,.xls,.csv" onchange="upPick('${k}',this.files[0])" hidden>
      <div class="rp-n">${n} · ${title}</div>
      <div class="rp-c">${UP_FILES[k]?`✓ ${esc(UP_FILES[k].name)}`:'Click to choose file (.xlsx)'}</div>
      <div class="rp-d">ERP report name: "${erp}" — ${desc}</div>
      <div class="rp-l">${last}</div></label>`;
-  let h=`<div class="card"><h3>Load the IN4 reports</h3><p class="small mu" style="margin-top:-6px">Choose one or both exports from IN4 ERP, then press Upload. You can also drag a file onto a box.</p>
+  let h=`<div class="card"><h3>Load the IN4 reports</h3><p class="small mu" style="margin-top:-6px">Choose one or more exports from IN4 ERP, then press Upload. You can also drag a file onto a box.</p>
     <div class="rp-grid">${rpTile('bookings',1,'Sales Customer Detail Report','Sales Customer Detail Report','bookings, booked by, status and cancellation reason. Drives targets vs achieved.',lb?`Last loaded ${new Date(lb.at).toLocaleString('en-IN')}`:'Not loaded yet')}
-    ${rpTile('stock',2,'Sales &amp; Stock Summary Report','Sales &amp; Stock Summary Report','every unit with status, areas, customer and price. Drives the Stock page.',meta?`Last loaded ${new Date(meta.at).toLocaleString('en-IN')} · ${meta.total} units`:'Not loaded yet')}</div>
-    <div class="row" style="margin-top:16px;align-items:center"><button class="btn btn-accent" onclick="doUpload()" ${UP_FILES.bookings||UP_FILES.stock?'':'disabled'}>${SVG(IC.upload)}Upload</button><span class="small mu">${UP_FILES.bookings&&UP_FILES.stock?'Both reports ready.':UP_FILES.bookings||UP_FILES.stock?'One report chosen — you can upload it alone or add the other.':'Choose at least one report.'}</span>${UP_FILES.bookings||UP_FILES.stock?`<button class="btn sm" onclick="UP_FILES={};render()">Clear</button>`:''}</div></div>`;
+    ${rpTile('stock',2,'Sales &amp; Stock Summary Report','Sales &amp; Stock Summary Report','every unit with status, areas, customer and price. Drives the Stock page.',meta?`Last loaded ${new Date(meta.at).toLocaleString('en-IN')} · ${meta.total} units`:'Not loaded yet')}
+    ${rpTile('collection',3,'Collection Register Report','Collection Register Report (Summary)','every receipt with date, status, amount and who submitted it. Drives the CRM collection dashboard.',crmM?`Last loaded ${new Date(crmM.at).toLocaleString('en-IN')} · ${crmM.total} receipts`:'Not loaded yet')}</div>
+    <div class="row" style="margin-top:16px;align-items:center"><button class="btn btn-accent" onclick="doUpload()" ${UP_FILES.bookings||UP_FILES.stock||UP_FILES.collection?'':'disabled'}>${SVG(IC.upload)}Upload</button><span class="small mu">${(n=>n?n+' report(s) ready. Upload them, or add another.':'Choose at least one report.')(['bookings','stock','collection'].filter(k=>UP_FILES[k]).length)}</span>${UP_FILES.bookings||UP_FILES.stock||UP_FILES.collection?`<button class="btn sm" onclick="UP_FILES={};render()">Clear</button>`:''}</div></div>`;
   if(LAST_IMPORT){const L=LAST_IMPORT;h+=`<div class="card"><h3>Booking report — result</h3><div class="kpi-grid">${tile({l:'Rows read',v:L.total})}${tile({t:'t2',l:'New bookings',v:L.added})}${tile({t:'t3',l:'Updated',v:L.updated})}${tile({t:'t5',l:'Newly cancelled',v:L.newCancel})}${tile({t:'t2',l:'Linked to team',v:L.stamped})}${tile({t:'t4',l:'Not linked',v:L.unst})}${L.removed?tile({t:'t5',l:'Removed (no longer in ERP report)',v:L.removed,s:L.dupes?L.dupes+' duplicate copy(ies) of the same unit':''}):''}</div>${L.unst?`<p><a href="#" onclick="go('team');return false">Link the missing names in Team Structure →</a></p>`:''}</div>`}
   if(UP_ERR.length)h+=`<div class="card" style="border-color:var(--neg,#d33)"><h3 style="color:var(--neg,#d33)">Upload problem</h3>${UP_ERR.map(e=>`<p>${esc(e)}</p>`).join('')}<p class="small mu">Nothing from that report was changed. Fix the file (or send it to the ERP team) and upload it again.</p></div>`;
+  if(LAST_CRM){const C=LAST_CRM;h+=`<div class="card"><h3>Collection report — result</h3><div class="kpi-grid">${tile({l:'Receipts read',v:C.total})}${tile({t:'t2',l:'Total value',v:inr(cr(C.value)),s:rs(C.value)})}${tile({t:'t3',l:'Months covered',v:C.months,s:monthLabel(C.from)+' – '+monthLabel(C.to)})}${tile({t:'t2',l:'Months updated',v:C.changed})}${C.removed?tile({t:'t5',l:'Months emptied',v:C.removed}):''}</div><p><a href="#" onclick="go('crm');return false">Open the CRM dashboard →</a></p></div>`}
   if(LAST_SYNC){const S=LAST_SYNC;h+=`<div class="card"><h3>Bookings matched with stock</h3><p class="small mu" style="margin-top:-6px">Booking value (Agreement Value), date and customer are taken from the Sales &amp; Stock Summary Report (one per sold unit). The Sales Customer Detail Report gives the FLS, AGM and GM names and cancellations.</p><div class="kpi-grid">${tile({l:'Sold units in stock report',v:S.sold})}${tile({t:'t2',l:'Matched to a booking',v:S.matched})}${tile({t:'t5',l:'Duplicates not counted',v:S.dupes})}${tile({t:'t4',l:'Booked but not sold in stock',v:S.notSold,s:'not counted'})}${tile({t:'t4',l:'Sold, missing in customer report',v:S.stockOnly,s:'counted, booked-by unknown'})}${S.newer?tile({t:'t3',l:'Booked after the last stock report',v:S.newer,s:'counted from the customer report'}):''}</div></div>`}
   if(LAST_STOCK){const R=LAST_STOCK;h+=`<div class="card"><h3>Stock report — result</h3><div class="kpi-grid">${tile({l:'Units loaded',v:R.total})}${Object.entries(R.status).map(([k,v],i)=>tile({t:['t2','t3','t5','t4'][i%4],l:k,v})).join('')}${tile({t:'t2',l:'New units',v:R.added})}${tile({t:'t3',l:'Status / customer changed',v:R.changed})}${tile({t:'t5',l:'No longer in report',v:R.missing})}</div>
     ${R.check.length?`<h4 style="margin:16px 0 6px">Differences against the report's own summary sheet (${R.check.length})</h4><div class="tw" style="max-height:300px"><table><thead><tr><th>Project</th><th>Sub project</th><th class="n">Summary: total / sold / available</th><th class="n">Unit list: total / sold / available</th></tr></thead><tbody>${R.check.map(c=>`<tr><td>${esc(c.p)}</td><td>${esc(c.sub)}</td><td class="n">${c.e.t} / ${c.e.s} / ${c.e.a}</td><td class="n">${c.x.t} / ${c.x.s} / ${c.x.a}</td></tr>`).join('')}</tbody></table></div><p class="small mu">The Stock page always shows every unit from the unit list (sheet 1).</p>`:'<p class="small" style="color:var(--pos)">Unit list matches the summary sheet for every project.</p>'}</div>`}
@@ -2433,10 +2455,11 @@ function visOf(u){const R=rolesOfUser(u||{});const admin=(u&&u.role==='admin')||
   R.forEach(r=>{const m=histMin(r);min=min===null?m:(m<min?m:min);if(!r.stockSt||!r.stockSt.length)allSt=true;else r.stockSt.forEach(x=>st.add(norm(x)));if(r.stockPrice!==false)price=true;if(r.stockCust!==false)cust=true});
   return {min:min||'',allow,st:allSt?null:st,price,cust}}
 let VIS_FULL=null;
-function applyVis(u){if(!VIS_FULL)VIS_FULL={b:DB.bookings,t:DB.targets,u:DB.units};
+function applyVis(u){if(!VIS_FULL)VIS_FULL={b:DB.bookings,t:DB.targets,u:DB.units,r:DB.receipts,c:DB.crmtargets};
   const v=ME.role==='admin'?{min:'',allow:null,st:null,price:true,cust:true}:visOf(u);ME.vis=v;
   DB.bookings=v.allow?VIS_FULL.b.filter(b=>b.month&&v.allow(b.month)):VIS_FULL.b;
   DB.targets=v.allow?VIS_FULL.t.filter(t=>t.month&&v.allow(t.month)):VIS_FULL.t;
+  DB.receipts=v.allow?VIS_FULL.r.filter(d=>v.allow(d.id)):VIS_FULL.r;DB.crmtargets=v.allow?VIS_FULL.c.filter(t=>t.month&&v.allow(t.month)):VIS_FULL.c;
   let U=v.st?VIS_FULL.u.filter(x=>v.st.has(norm(x.status))):VIS_FULL.u;
   if(!v.price||!v.cust)U=U.map(x=>Object.assign({},x,v.price?{}:{listed:0,msp:null},v.cust?{}:{customer:'',custCode:'',hist:(x.hist||[]).map(h=>Object.assign({},h,{c:'',pc:''}))}));
   DB.units=U;if(v.allow){const ok=[...new Set(DB.bookings.map(b=>b.month).concat(DB.targets.map(t=>t.month)))].filter(Boolean).sort();const best=v.allow(curMonth())?curMonth():(ok.pop()||curMonth());if(!v.allow(UI.month))UI.month=best;if(UI.tMonth&&!v.allow(UI.tMonth))UI.tMonth=best}}
@@ -2480,7 +2503,7 @@ async function undoLeft(pid){const p=personById(pid);if(!confirm(`Bring ${p.name
 
 
 /* ---------- what each login may change in the database (read by the Firestore rules) ---------- */
-const PAGE_COLS={targets:['targets'],team:['people','assignments'],users:['people','assignments'],access:['approles','people'],masters:['config','groups','assignments','bookings'],upload:['bookings','units','config','people','assignments']};
+const PAGE_COLS={crmtgt:['crmtargets'],targets:['targets'],team:['people','assignments'],users:['people','assignments'],access:['approles','people'],masters:['config','groups','assignments','bookings'],upload:['bookings','units','config','people','assignments','receipts']};
 function canWriteOf(u){const e=effAccess(Object.assign({},u,{role:u.role==='admin'?'admin':''}));if(e.admin)return [];const s=new Set();Object.entries(e.pages||{}).forEach(([pg,v])=>{if(v==='edit')(PAGE_COLS[pg]||[]).forEach(c=>s.add(c))});return [...s].sort()}
 function userDocFix(o){o=Object.assign({},o);o.id=String(o.id||'').trim().toLowerCase();if(o.email)o.email=String(o.email).trim().toLowerCase();if(o.role==='admin'){o.profile='admin';o.canWrite=[]}else{if(o.profile==='admin')o.profile='';o.canWrite=canWriteOf(o)}return o}
 async function resyncUsers(){if(ME.role!=='admin')return 0;const ch=[];DB.users.forEach(u=>{const R=rolesOfUser(u);const shouldAdmin=R.some(r=>r.admin)||SUPER_ADMINS.map(x=>x.toLowerCase()).includes(u.id)||(u.role==='admin'&&!u.personId&&!(u.appRoles||[]).length);
@@ -2514,6 +2537,179 @@ function levelTable(A,KI,M){const N=A.nodes;const L=UI.lvl||'gm';const lv={gm:1,
    <div class="tw" style="max-height:520px;border:0"><table class="stack"><thead><tr><th class="n">#</th><th>${lbl}</th><th>Team</th><th class="n">Target units</th><th class="n">Achieved units</th><th class="n">Yet units</th><th class="n">Target ₹ Cr</th><th class="n">Achieved ₹ Cr</th><th class="n">Yet ₹ Cr</th><th style="min-width:150px">Achievement %</th><th>Status</th></tr></thead><tbody>
    ${R.map((r,i)=>{const y=Math.max(r.tV-r.aV,0),yu=Math.max(r.tU-r.aU,0),oc=`drill('n',${KI[r.keys[0]]},`;return `<tr style="cursor:pointer" onclick="${oc}'ach')" title="Click to see the bookings"><td class="n mu">${i+1}</td><td><b>${esc(pname(r.id))}</b></td><td class="small">${esc([...r.teams].filter(Boolean).join(', '))}</td><td class="n">${r.tU}</td><td class="n">${r.aU}</td><td class="n" style="${yu>0?'color:#C2541B;font-weight:600':''}">${yu}</td><td class="n">${f2(r.tV)}</td><td class="n">${f2(r.aV)}</td><td class="n" style="${y>0?'color:#C2541B;font-weight:600':''}">${f2(y)}</td><td>${achCell(r)}</td><td>${st(r)}</td></tr>`}).join('')||`<tr><td colspan="11" class="mu">No ${lbl} targets or bookings for ${monthLabel(M)}.</td></tr>`}
    ${R.length?`<tr class="tot"><td></td><td colspan="2">Total</td><td class="n">${tot.tU}</td><td class="n">${tot.aU}</td><td class="n">${tot.yU}</td><td class="n">${f2(tot.tV)}</td><td class="n">${f2(tot.aV)}</td><td class="n">${f2(tot.yV)}</td><td>${barCell(tot.aV,tot.tV)}</td><td></td></tr>`:''}</tbody></table></div></div>`}
+
+/* =========================================================
+   CRM MODULE — collections against targets
+   Source: IN4 "Collection Register Report (Summary)", sheet 1.
+   Every receipt counts (all types and statuses), by receipt date,
+   credited to "Receipt Submitted By". Amount = Total Amount.
+   ========================================================= */
+// Receipts are stored one Firestore document per month: {month, rows:[ "f0\tf1\t…" ]}
+const RF=['key','project','sub','unit','customer','code','type','status','rdate','zdate','rno','mode','bank','amount','tds','total','by'];
+let _rc=null,_rcK='';
+function RCPT(){const k=STORE_V+'|'+DB.receipts.length;if(_rc&&_rcK===k&&_rc.arr===DB.receipts)return _rc.list;
+  const list=[];DB.receipts.forEach(d=>(d.rows||[]).forEach(s=>{const v=String(s).split('\t');const o={};RF.forEach((f,i)=>o[f]=v[i]||'');o.amount=+o.amount||0;o.tds=+o.tds||0;o.total=+o.total||0;o.month=o.rdate.slice(0,7);list.push(o)}));
+  _rc={list,arr:DB.receipts};_rcK=k;return list}
+const rcPending=r=>!/^(realized|realised|adjusted)$/i.test(r.status);
+function crmMonths(sel){const s=new Set(RCPT().map(r=>r.month).concat(DB.crmtargets.map(t=>t.month)).concat([curMonth()]));const al=ME.vis&&ME.vis.allow;
+  return [...s].filter(Boolean).filter(m=>!al||m===sel||al(m)).sort().reverse().map(m=>`<option value="${m}" ${m===sel?'selected':''}>${monthLabel(m)}</option>`).join('')}
+// who this user may see: everyone (admin / management / all-scope) or their own name plus anyone they head
+function crmScope(){if(ME.role==='admin'||ME.role==='management'||ME.scope==='all'||!ME.personId)return null;
+  const p=personById(ME.personId)||{};const mine=[p.name,p.shortName,...(p.aliases||[])].filter(Boolean).map(norm);const s=new Set(mine);
+  DB.crmtargets.forEach(t=>{if(mine.includes(norm(t.head)))s.add(norm(t.person))});return s}
+function crmAgg(M){const sc=crmScope();const P={};const get=n=>{const k=norm(n)||'(blank)';return P[k]=P[k]||{key:k,name:n||'(blank)',head:'',tV:0,aV:0,n:0,pend:0,rc:[],hasT:false}};
+  DB.crmtargets.filter(t=>t.month===M).forEach(t=>{if(sc&&!sc.has(norm(t.person)))return;const x=get(t.person);x.tV+=num(t.value);x.head=x.head||t.head||'';x.hasT=true});
+  const rc=RCPT().filter(r=>r.month===M&&(!sc||sc.has(norm(r.by))));
+  rc.forEach(r=>{const x=get(r.by);x.aV+=cr(r.total);x.n++;if(rcPending(r))x.pend+=cr(r.total);x.rc.push(r)});
+  const rows=Object.values(P);const T=rows.reduce((s,x)=>{s.tV+=x.tV;s.aV+=x.aV;s.n+=x.n;s.pend+=x.pend;s.yV+=Math.max(x.tV-x.aV,0);return s},{tV:0,aV:0,n:0,pend:0,yV:0});
+  return {rows,T,rc}}
+const crmPct=x=>x.tV?x.aV/x.tV:null;
+const crmCmp=(a,b)=>{const p=crmPct(a),q=crmPct(b);return (q==null?-1:q)-(p==null?-1:p)||b.aV-a.aV};
+let CRM_DRILL=null;
+function crmDrill(title,list){list=list.slice().sort((a,b)=>a.rdate.localeCompare(b.rdate)||a.key.localeCompare(b.key));const cu=canCust();
+  const tot=list.reduce((s,r)=>s+r.total,0);
+  CRM_DRILL={name:title,rows:[['Receipt Date','Realized Date','Project','Sub Project','Unit','Customer','Customer Code','Receipt No','Type','Status','Payment Mode','Bank','Submitted By','Amount ₹','TDS ₹','Total ₹','Total ₹ Cr']].concat(list.map(r=>[r.rdate,r.zdate,r.project,r.sub,r.unit,cu?r.customer:'',cu?r.code:'',r.rno,r.type,r.status,r.mode,r.bank,r.by,Math.round(r.amount),Math.round(r.tds),Math.round(r.total),+f2(cr(r.total))]))};
+  openModal(`<div class="modal-header"><div><h3>Collections — ${esc(title)}</h3><div class="modal-sub">${list.length} receipt(s) · ${rs(tot)} · ${inr(cr(tot))}</div></div><button type="button" class="modal-close" aria-label="Close" onclick="closeModal()">×</button></div>
+   <div class="modal-note"><b>How this is calculated:</b> every receipt in the IN4 Collection Register with a receipt date in this month — realized, received, submitted or approved, including temporary receipts. Value = Total Amount (amount + TDS). Each receipt is credited to the person in "Receipt Submitted By".</div>
+   <div class="modal-body"><table class="modal-table stack"><thead><tr>${['Receipt date','Project','Unit','Customer','Receipt no','Mode','Status','Submitted by'].map(x=>`<th class="l">${x}</th>`).join('')}<th>Value ₹</th><th>₹ Cr</th></tr></thead><tbody>
+   ${list.map(r=>`<tr><td class="l">${fmtDate(r.rdate)}</td><td class="l">${esc(r.project)}${r.sub&&norm(r.sub)!==norm(r.project)?` <span class="mu">· ${esc(r.sub)}</span>`:''}</td><td class="l"><b>${esc(r.unit)}</b></td><td class="l">${cu?esc(r.customer):'—'}</td><td class="l">${esc(r.rno)}${r.type&&!/^receipt$/i.test(r.type)?` <span class="badge or">${esc(r.type)}</span>`:''}</td><td class="l">${esc(r.mode)}</td><td class="l">${rcPending(r)?`<span class="badge or">${esc(r.status)}</span>`:`<span class="badge gr">${esc(r.status)}</span>`}</td><td class="l">${esc(r.by)}</td><td style="white-space:nowrap">${rs(r.total)}</td><td>${f2(cr(r.total))}</td></tr>`).join('')||`<tr><td class="l" colspan="10" style="text-align:center;color:var(--muted);padding:24px">No receipts.</td></tr>`}</tbody>
+   ${list.length?`<tfoot><tr><td class="l" colspan="8">Total · ${list.length} receipt(s)</td><td style="white-space:nowrap">${rs(tot)}</td><td>${f2(cr(tot))}</td></tr></tfoot>`:''}</table></div>
+   <div class="modal-footer"><span class="modal-count">${list.length} record(s)</span><button type="button" class="btn btn-accent" onclick="crmDrillExport()">${SVG(IC.download)}Download Excel</button></div>`,'big')}
+async function crmDrillExport(){if(!CRM_DRILL)return;await xl('MP_Collections_'+slug(CRM_DRILL.name),[['Receipts',CRM_DRILL.rows]])}
+let CRM_ROWS=[];
+function crmStatus(x,M){const p=crmPct(x);if(p==null)return '<span class="badge mu">No target</span>';if(p>=1)return '<span class="badge gr">Achieved</span>';const pace=M===curMonth()?paceOf(M):(M<curMonth()?1:0);return p>=pace-1e-9?'<span class="badge gr">On track</span>':'<span class="badge or">Behind</span>'}
+
+/* ---------- CRM dashboard ---------- */
+function rCrm(){const M=UI.cMonth||(UI.cMonth=curMonth());const A=crmAgg(M),T=A.T;const pace=paceOf(M);const q=T.tV?T.aV/T.tV:null;
+  const prevM=monthsBack(M,2)[0];const P=crmAgg(prevM).T;const c1=chg(T.aV,P.aV),c2=chg(T.n,P.n);
+  const rows=A.rows.slice().sort(crmCmp);CRM_ROWS=rows;
+  const heroCard=(cls,lbl,ic,big,sub,pc,oc)=>`<div class="hero-half ${cls}" ${oc?`onclick="${oc}" role="button" tabindex="0"`:''}><div class="hero-top"><div class="lbl">${lbl}</div><span class="hero-chip">${SVG(IC[ic])}</span></div><div class="big num">${inr(big)}</div><div class="sub2">${sub}</div><div class="hero-bar"><div class="fill" style="width:${Math.max(0,Math.min(100,pc*100))}%"></div></div></div>`;
+  let h=pageHead('crm');
+  if(DEMO)h+=`<div class="demo">Demo mode — data is saved only in this browser.</div>`;
+  h+=`<div class="hero-split">${heroCard('msp','Collection target','target',T.tV,`${rs(T.tV*1e7)}${M===curMonth()?' · '+Math.round(pace*100)+'% of month gone':''}`,M===curMonth()?pace:(M<curMonth()?1:0))}
+    ${heroCard('avail','Collected this month','wallet',T.aV,`${T.n} receipt(s) · ${q==null?'no target set':Math.round(q*100)+'% of target'}`,q||0,"crmDrill('All receipts – '+monthLabel(UI.cMonth),crmAgg(UI.cMonth).rc)")}
+    ${heroCard('sold','Yet to collect','hourglass',T.yV,`${rs(T.yV*1e7)}${M===curMonth()?' · '+daysLeft(M)+' day(s) left':''}`,T.tV?T.yV/T.tV:0)}</div>`;
+  h+=`<div class="filter-bar"><div class="filter-field"><label>Month</label><select aria-label="Month" onchange="UI.cMonth=this.value;render()">${crmMonths(M)}</select></div><button class="btn btn-ghost" onclick="UI.cMonth=curMonth();render()">Clear filters</button></div>
+   <div class="filter-summary"><span class="filter-chip">${monthLabel(M)}</span>${crmScope()?`<span class="filter-chip">${esc(pname(ME.personId))}</span>`:'<span class="filter-chip">All CRM</span>'}${M===curMonth()?`<span class="filter-note mu">${daysLeft(M)} day(s) left this month</span>`:''}</div>`;
+  if(!RCPT().length&&ME.role==='admin')h+=`<div class="card" style="border-left:4px solid var(--accent)"><b>No collection report loaded yet.</b> Upload the IN4 "Collection Register Report (Summary)" on <a href="#" onclick="go('upload');return false">Upload reports</a>.</div>`;
+  const realV=A.rc.filter(r=>!rcPending(r)).reduce((s,r)=>s+cr(r.total),0),pend=A.rc.filter(rcPending),temp=A.rc.filter(r=>/temp/i.test(r.type));
+  const withT=rows.filter(x=>x.hasT),onT=withT.filter(x=>crmPct(x)>=pace-1e-9).length;
+  h+=secTitle('All Key Metrics',true)+`<div class="kpi-grid">
+   ${tile({l:'Collection % (value)',v:q==null?'—':Math.round(q*100)+'%',s:`<b>${inr(T.aV)}</b> of ${inr(T.tV)}`,bar:q})}
+   ${tile({i:1,t:'t2',l:'Receipts',v:T.n,s:`<span class="${c2.c}">${c2.t}</span> vs ${mShort(prevM)}`,drill:"crmDrill('All receipts – '+monthLabel(UI.cMonth),crmAgg(UI.cMonth).rc)"})}
+   ${tile({i:2,t:'t3',l:'Collected value',v:inr(T.aV),s:`${rs(T.aV*1e7)} · <span class="${c1.c}">${c1.t}</span> vs ${mShort(prevM)}`})}
+   ${tile({i:3,t:'t2',l:'Realized',v:inr(realV),s:rs(realV*1e7)})}
+   ${tile({i:4,t:'t5',l:'Pending realisation',v:inr(pend.reduce((s,r)=>s+cr(r.total),0)),s:`${pend.length} receipt(s) received / submitted, not yet realized`,drill:pend.length?"crmDrill('Pending realisation – '+monthLabel(UI.cMonth),crmAgg(UI.cMonth).rc.filter(rcPending))":''})}
+   ${tile({i:5,t:'t4',l:'Avg receipt',v:T.n?inr(T.aV/T.n):'—',s:T.n?rs(T.aV*1e7/T.n):''})}
+   ${tile({i:6,t:'t2',l:'On track / achieved',v:onT,s:`of <b>${withT.length}</b> with a target`})}
+   ${tile({i:7,t:'t5',l:'Behind target',v:withT.length-onT,s:M===curMonth()?'Below today’s pace':'Below 100% of target'})}
+   ${temp.length?tile({i:8,t:'t4',l:'Temporary receipts',v:temp.length,s:inr(temp.reduce((s,r)=>s+cr(r.total),0))+' · included'}):''}
+  </div>`;
+  // target vs collected table
+  const tot=rows.reduce((s,x)=>{s.tV+=x.tV;s.aV+=x.aV;s.n+=x.n;s.yV+=Math.max(x.tV-x.aV,0);return s},{tV:0,aV:0,n:0,yV:0});
+  h+=secTitle('Target vs collected by CRM person',true)+`<div class="table-card"><div class="row" style="justify-content:space-between;padding:14px 16px"><span class="small mu">${rows.length} person(s) · highest achievement % first · tap a row to see the receipts</span></div>
+   <div class="tw" style="max-height:560px;border:0"><table class="stack"><thead><tr><th class="n">#</th><th>CRM person (Receipt Submitted By)</th><th>CRM head</th><th class="n">Target ₹ Cr</th><th class="n">Collected ₹ Cr</th><th class="n">Yet ₹ Cr</th><th class="n">Collected ₹</th><th class="n">Receipts</th><th style="min-width:150px">Achievement %</th><th>Status</th></tr></thead><tbody>
+   ${rows.map((x,i)=>{const y=Math.max(x.tV-x.aV,0);return `<tr style="cursor:pointer" onclick="crmDrill(CRM_ROWS[${i}].name+' – '+monthLabel(UI.cMonth),CRM_ROWS[${i}].rc)"><td class="n mu">${i+1}</td><td><b>${esc(x.name)}</b>${!x.hasT&&x.n?' <span class="badge mu" title="No collection target for this name">no target</span>':''}</td><td class="small">${esc(x.head||'')}</td><td class="n">${f2(x.tV)}</td><td class="n">${f2(x.aV)}</td><td class="n" style="${y>0?'color:#C2541B;font-weight:600':''}">${f2(y)}</td><td class="n" style="white-space:nowrap">${rs(x.aV*1e7)}</td><td class="n">${x.n}</td><td>${barCell(x.aV,x.tV)}</td><td>${crmStatus(x,M)}</td></tr>`}).join('')||`<tr><td colspan="10" class="mu">No targets or receipts for ${monthLabel(M)}.</td></tr>`}
+   ${rows.length?`<tr class="tot"><td></td><td colspan="2">Total</td><td class="n">${f2(tot.tV)}</td><td class="n">${f2(tot.aV)}</td><td class="n">${f2(tot.yV)}</td><td class="n" style="white-space:nowrap">${rs(tot.aV*1e7)}</td><td class="n">${tot.n}</td><td>${barCell(tot.aV,tot.tV)}</td><td></td></tr>`:''}</tbody></table></div></div>`;
+  // charts
+  const C=chartEl();const cr2=rows.filter(x=>x.tV||x.aV).slice(0,15);
+  const dim=+monthEnd(M).slice(8),last=M===curMonth()?new Date().getDate():M<curMonth()?dim:0,byD={};A.rc.forEach(r=>{const d=+r.rdate.slice(8);byD[d]=(byD[d]||0)+cr(r.total)});
+  const lab=[],ach=[],tg=[];let s=0;for(let d=1;d<=dim;d++){lab.push(d);s+=byD[d]||0;ach.push(d<=last?+s.toFixed(2):null);tg.push(T.tV?+(T.tV*d/dim).toFixed(2):null)}
+  h+=secTitle('Collection performance',true)+`<div class="chart-grid">`+chartBox('Collected vs target by CRM person (₹ Cr)',barCfg(cr2.map(x=>x.name),[{label:'Target',data:cr2.map(x=>+x.tV.toFixed(2)),backgroundColor:C.muted},{label:'Collected',data:cr2.map(x=>+x.aV.toFixed(2)),backgroundColor:C.or}],{h:1,fmt:crFmt,click:(e,el)=>{if(el[0]){const x=cr2[el[0].index];crmDrill(x.name+' – '+monthLabel(M),x.rc)}}}),'tall','Tap a bar to see the receipts.')
+    +chartBox(`Cumulative collection in ${monthLabel(M)} (₹ Cr)`,{type:'line',data:{labels:lab,datasets:[{label:'Collected',data:ach,borderColor:C.or,backgroundColor:C.or+'33',fill:true,tension:.35,pointRadius:0,borderWidth:2.5},...(T.tV?[{label:'Target pace',data:tg,borderColor:C.teal,borderDash:[6,6],pointRadius:0,borderWidth:1.6,fill:false}]:[])]},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{vl:{fmt:crLbl},legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8}},tooltip:{callbacks:{title:i=>'Day '+i[0].label,label:c=>`${c.dataset.label}: ${crFmt(c.raw)}`}}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8}},y:{beginAtZero:true}}}},'tall',T.tV?'Dashed line = even pace to the month’s target.':'')+`</div>`;
+  const byP={},byMode={};A.rc.forEach(r=>{byP[r.project]=(byP[r.project]||0)+cr(r.total);byMode[r.mode||'—']=(byMode[r.mode||'—']||0)+cr(r.total)});
+  const pl=Object.entries(byP).sort((a,b)=>b[1]-a[1]).slice(0,15),ml=Object.entries(byMode).sort((a,b)=>b[1]-a[1]);
+  h+=secTitle('Where the money came from',true)+`<div class="chart-grid">`+chartBox('Collected by project (₹ Cr)',barCfg(pl.map(x=>x[0]),[{label:'Collected',data:pl.map(x=>+x[1].toFixed(2)),backgroundColor:C.or}],{fmt:crFmt,click:(e,el)=>{if(el[0]){const p=pl[el[0].index][0];crmDrill(p+' – '+monthLabel(M),A.rc.filter(r=>r.project===p))}}}),'tall','Tap a bar to see the receipts.')
+    +chartBox('Collected by payment mode (₹ Cr)',{type:'doughnut',data:{labels:ml.map(x=>x[0]),datasets:[{data:ml.map(x=>+x[1].toFixed(2)),backgroundColor:[C.or,C.teal,C.blue,C.pu,C.gold,C.brick,C.muted],borderColor:css('--ch-card'),borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'55%',layout:{padding:8},plugins:{vl:{sliceFmt:v=>'₹'+(+v).toFixed(2)+' Cr'},legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8}},tooltip:{callbacks:{label:c=>`${c.label}: ₹${(+c.raw).toFixed(2)} Cr`}}}}},'tall')+`</div>`;
+  return h}
+
+/* ---------- Collections list ---------- */
+function rCrmRcpt(){const M=UI.rcM||(UI.rcM=UI.cMonth||curMonth());const sc=crmScope();const cu=canCust();
+  let L=RCPT().filter(r=>(M==='all'||r.month===M)&&(!sc||sc.has(norm(r.by))));const all=L;
+  if(UI.rcP)L=L.filter(r=>r.project===UI.rcP);if(UI.rcB)L=L.filter(r=>r.by===UI.rcB);if(UI.rcS)L=L.filter(r=>UI.rcS==='pending'?rcPending(r):!rcPending(r));
+  if(UI.rcQ){const q=norm(UI.rcQ);L=L.filter(r=>norm([r.customer,r.code,r.unit,r.rno,r.project,r.sub].join(' ')).includes(q))}
+  L=L.slice().sort((a,b)=>b.rdate.localeCompare(a.rdate)||b.key.localeCompare(a.key));const tot=L.reduce((s,r)=>s+r.total,0);CRM_LIST=L;
+  const opt=(arr,sel,blank)=>`<option value="">${blank}</option>`+[...new Set(arr)].filter(Boolean).sort().map(v=>`<option ${v===sel?'selected':''}>${esc(v)}</option>`).join('');
+  return `<div class="filter-bar" style="flex-wrap:wrap"><div class="filter-field"><label>Month</label><select onchange="UI.rcM=this.value;render()"><option value="all" ${M==='all'?'selected':''}>All months</option>${crmMonths(M)}</select></div>
+   <div class="filter-field"><label>Project</label><select onchange="UI.rcP=this.value;render()">${opt(all.map(r=>r.project),UI.rcP,'All projects')}</select></div>
+   <div class="filter-field"><label>Submitted by</label><select onchange="UI.rcB=this.value;render()">${opt(all.map(r=>r.by),UI.rcB,'Everyone')}</select></div>
+   <div class="filter-field"><label>Status</label><select onchange="UI.rcS=this.value;render()"><option value="">All</option><option value="real" ${UI.rcS==='real'?'selected':''}>Realized</option><option value="pending" ${UI.rcS==='pending'?'selected':''}>Pending realisation</option></select></div>
+   <div class="filter-field"><label>Customer / unit / receipt no</label><input value="${esc(UI.rcQ||'')}" onchange="UI.rcQ=this.value;render()" placeholder="Type and press Enter"></div>
+   <button class="btn btn-ghost" onclick="UI.rcM=curMonth();UI.rcP=UI.rcB=UI.rcS=UI.rcQ='';render()">Clear filters</button></div>
+   <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${L.length} receipt(s) · ${rs(tot)} · ${inr(cr(tot))}</h3><button class="btn" onclick="crmListExport()">${SVG(IC.download)}Download Excel</button></div>
+   <div class="tw" style="max-height:620px;margin-top:12px"><table class="stack"><thead><tr><th>Receipt date</th><th>Project</th><th>Unit</th><th>Customer</th><th>Receipt no</th><th>Mode</th><th>Status</th><th>Submitted by</th><th class="n">Value ₹</th><th class="n">₹ Cr</th></tr></thead><tbody>
+   ${L.slice(0,1000).map(r=>`<tr><td>${fmtDate(r.rdate)}</td><td>${esc(r.project)}${r.sub&&norm(r.sub)!==norm(r.project)?`<div class="small mu">${esc(r.sub)}</div>`:''}</td><td><b>${esc(r.unit)}</b></td><td>${cu?esc(r.customer):'—'}${cu&&r.code?`<div class="small mu">${esc(r.code)}</div>`:''}</td><td>${esc(r.rno)}${r.type&&!/^receipt$/i.test(r.type)?` <span class="badge or">${esc(r.type)}</span>`:''}</td><td>${esc(r.mode)}</td><td>${rcPending(r)?`<span class="badge or">${esc(r.status)}</span>`:`<span class="badge gr">${esc(r.status)}</span>`}${r.zdate?`<div class="small mu">${fmtDate(r.zdate)}</div>`:''}</td><td>${esc(r.by)}</td><td class="n" style="white-space:nowrap">${rs(r.total)}</td><td class="n">${f2(cr(r.total))}</td></tr>`).join('')||'<tr><td colspan="10" class="mu">No receipts for this selection.</td></tr>'}
+   </tbody></table></div>${L.length>1000?'<p class="small mu">Showing the latest 1,000. Download Excel for all of them.</p>':''}</div>`}
+let CRM_LIST=[];
+async function crmListExport(){const cu=canCust();await xl('MP_Collections_'+(UI.rcM||'all'),[['Receipts',[['Receipt Date','Realized Date','Project','Sub Project','Unit','Customer','Customer Code','Receipt No','Type','Status','Payment Mode','Bank','Submitted By','Amount ₹','TDS ₹','Total ₹','Total ₹ Cr']].concat(CRM_LIST.map(r=>[r.rdate,r.zdate,r.project,r.sub,r.unit,cu?r.customer:'',cu?r.code:'',r.rno,r.type,r.status,r.mode,r.bank,r.by,Math.round(r.amount),Math.round(r.tds),Math.round(r.total),+f2(cr(r.total))]))]])}
+
+/* ---------- Collection targets ---------- */
+function rCrmTgt(){const M=UI.ctM||(UI.ctM=curMonth());const L=DB.crmtargets.filter(t=>t.month===M).sort((a,b)=>(a.head||'').localeCompare(b.head||'')||a.person.localeCompare(b.person));
+  const known=new Set(RCPT().map(r=>norm(r.by)));const T=L.reduce((s,t)=>s+num(t.value),0);const ed=canEdit('crmtgt');
+  return `<div class="card"><div class="row"><h3 style="margin:0">Collection targets</h3><input type="month" value="${M}" onchange="UI.ctM=this.value;render()">
+   <span style="flex:1"></span><button class="adm btn or" onclick="$('#ctFile').click()">Upload target Excel</button><input type="file" id="ctFile" accept=".xlsx,.xls" style="display:none" onchange="crmImportTargets(this.files[0])">
+   <button class="adm btn gh" onclick="crmTargetTemplate()">Download template</button><button class="adm btn gh" onclick="crmTargetModal()">+ Add row</button>${L.length?`<button class="adm btn gh" onclick="crmCopyTargets()">Copy to next month</button><button class="adm btn rd" onclick="crmClearTargets()">Clear month</button>`:''}</div>
+   <p class="small mu">One row per CRM person per month. The name must match "Receipt Submitted By" in the IN4 Collection Register (for example <b>Sruthi T</b>), because receipts are credited by that name. "CRM head" is optional: a head who logs in sees their own people. Uploading replaces the targets for the months in the file.</p>
+   <div class="tw"><table><thead><tr><th>CRM person</th><th>CRM head</th><th class="n">Target ₹ Cr</th><th class="n">Target ₹</th><th></th></tr></thead><tbody>
+   ${L.map(t=>`<tr><td><b>${esc(t.person)}</b>${known.size&&!known.has(norm(t.person))?' <span class="badge or" title="No receipt in the Collection Register is submitted by this name">check name</span>':''}</td><td>${esc(t.head||'')}</td>
+     <td class="n">${ed?`<input class="ti" inputmode="decimal" value="${num(t.value)}" onchange="crmTEdit('${t.id}',this.value)">`:f2(t.value)}</td><td class="n small">${rs(num(t.value)*1e7)}</td>
+     <td class="row" style="gap:4px;flex-wrap:nowrap"><button class="adm btn gh sm" onclick="crmTargetModal('${t.id}')">Edit</button><button class="adm btn gh sm" onclick="crmDelTarget('${t.id}')">✕</button></td></tr>`).join('')||`<tr><td colspan="5" class="mu">No collection targets for ${monthLabel(M)}.</td></tr>`}
+   ${L.length?`<tr class="tot"><td colspan="2">Total</td><td class="n">${f2(T)}</td><td class="n small">${rs(T*1e7)}</td><td></td></tr>`:''}</tbody></table></div>
+   <datalist id="crmNames">${[...new Set(RCPT().map(r=>r.by))].filter(Boolean).sort().map(n=>`<option>${esc(n)}</option>`).join('')}</datalist></div>`}
+function crmTargetModal(id){const t=id?DB.crmtargets.find(x=>x.id===id):{month:UI.ctM,person:'',head:'',value:0};
+  openModal(`<h3>${id?'Edit':'Add'} collection target – ${monthLabel(t.month)}</h3><div class="grid2">
+   <label class="f">CRM person (as in "Receipt Submitted By")<input id="ctP" list="crmNames2" value="${esc(t.person)}"><datalist id="crmNames2">${[...new Set(RCPT().map(r=>r.by))].filter(Boolean).sort().map(n=>`<option>${esc(n)}</option>`).join('')}</datalist></label>
+   <label class="f">CRM head (optional)<input id="ctH" value="${esc(t.head||'')}"></label>
+   <label class="f">Target value (₹ Cr)<input type="number" step="0.01" id="ctV" value="${num(t.value)}"></label><span></span></div>
+   <div class="row"><button class="btn or" onclick="crmSaveTarget('${id||''}')">Save</button><button class="btn gh" onclick="closeModal()">Cancel</button></div>`)}
+async function crmSaveTarget(id){const person=$('#ctP').value.trim();if(!person)return toast('Enter the CRM person','err');
+  const t=Object.assign({},id?DB.crmtargets.find(x=>x.id===id):{id:uid(),month:UI.ctM},{person,head:$('#ctH').value.trim(),value:num($('#ctV').value),by:ME.email,at:nowISO()});
+  await Store.put('crmtargets',t);await audit(id?'Collection target edited':'Collection target added',`${t.month} ${t.person}: ${t.value} Cr`);closeModal();render()}
+async function crmTEdit(id,v){const t=Object.assign({},DB.crmtargets.find(x=>x.id===id),{value:num(v),by:ME.email,at:nowISO()});await Store.put('crmtargets',t);await audit('Collection target edited',`${t.month} ${t.person}: ${t.value} Cr`);render()}
+async function crmDelTarget(id){if(!confirm('Delete this collection target?'))return;const t=DB.crmtargets.find(x=>x.id===id);await Store.del('crmtargets',id);await audit('Collection target deleted',`${t.month} ${t.person}`);render()}
+async function crmClearTargets(){if(!confirm(`Delete all collection targets for ${monthLabel(UI.ctM)}?`))return;await Store.delMany('crmtargets',DB.crmtargets.filter(t=>t.month===UI.ctM).map(t=>t.id));await audit('Collection targets cleared',UI.ctM);render()}
+async function crmCopyTargets(){const [y,m]=UI.ctM.split('-').map(Number);const nm=isoOf(new Date(y,m,1)).slice(0,7);
+  if(DB.crmtargets.some(t=>t.month===nm)&&!confirm(`${monthLabel(nm)} already has collection targets. Replace them?`))return;
+  await Store.delMany('crmtargets',DB.crmtargets.filter(t=>t.month===nm).map(t=>t.id));await Store.putMany('crmtargets',DB.crmtargets.filter(t=>t.month===UI.ctM).map(t=>Object.assign({},t,{id:uid(),month:nm,at:nowISO(),by:ME.email})));
+  await audit('Collection targets copied',`${UI.ctM} → ${nm}`);UI.ctM=nm;render()}
+async function crmTargetTemplate(){await ensureXLSX();const L=DB.crmtargets.filter(t=>t.month===UI.ctM);
+  const rows=[['Month (YYYY-MM)','CRM Person','CRM Head','Target Value (Cr)']];L.forEach(t=>rows.push([t.month,t.person,t.head||'',num(t.value)]));
+  if(!L.length){const names=[...new Set(RCPT().filter(r=>r.month>=monthsBack(curMonth(),3)[0]).map(r=>r.by))].filter(Boolean).sort();(names.length?names:['Sruthi T']).forEach(n=>rows.push([UI.ctM,n,'',0]))}
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:16},{wch:26},{wch:22},{wch:18}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Collection Targets');XLSX.writeFile(wb,`MP_Collection_Targets_${UI.ctM}.xlsx`)}
+async function crmImportTargets(file){if(!file)return;try{const wb=await readWorkbook(file);const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true});
+  const hi=rows.findIndex(r=>r.some(c=>/^crm person|^person|^name/.test(norm(c))));if(hi<0)throw new Error('Header "CRM Person" not found');
+  const H=rows[hi].map(norm);const ci=(...ns)=>{for(const n of ns){const i=H.findIndex(h=>h.indexOf(n)===0);if(i>=0)return i}return -1};
+  const C={month:ci('month'),per:ci('crm person','person','name'),head:ci('crm head','head','reports to'),value:ci('target value','target','value')};
+  const out=[];for(const r of rows.slice(hi+1)){const person=String(r[C.per]||'').trim();if(!person||/^total/i.test(person))continue;const value=num(r[C.value]);if(!value)continue;
+    out.push({id:uid(),month:parseMonth(C.month>=0?r[C.month]:'')||UI.ctM,person,head:C.head>=0?String(r[C.head]||'').trim():'',value,by:ME.email,at:nowISO()})}
+  if(!out.length)throw new Error('No target rows found');const months=[...new Set(out.map(t=>t.month))];
+  if(DB.crmtargets.some(t=>months.includes(t.month))&&!confirm(`Replace existing collection targets for ${months.map(monthLabel).join(', ')}?`))return;
+  await Store.delMany('crmtargets',DB.crmtargets.filter(t=>months.includes(t.month)).map(t=>t.id));await Store.putMany('crmtargets',out);
+  await audit('Collection targets uploaded',`${file.name}: ${out.length} rows for ${months.join(', ')}`);UI.ctM=months[0];toast(`${out.length} collection target rows loaded`);render()}catch(e){console.error(e);toast('Target upload failed: '+e.message,'err')}}
+
+/* ---------- import: Collection Register Report (Summary) ---------- */
+async function importCollectionWB(wb){const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});
+  const hi=rows.findIndex(r=>r.some(c=>norm(c)==='receipt submitted by'));if(hi<0)throw new Error('Could not find the "Receipt Submitted By" column. Is this the Collection Register Report (Summary)?');
+  const H=rows[hi].map(norm);const col=(...ns)=>{for(const n of ns){const i=H.indexOf(n);if(i>=0)return i}for(const n of ns){const i=H.findIndex(h=>h.startsWith(n));if(i>=0)return i}return -1};
+  const C={p:col('project name','project','poject'),s:col('sub project name','sub project'),ty:col('receipt type'),st:col('receipt status'),zd:col('realized dt','realised dt','realized date'),rd:col('receipt dt','receipt date'),ri:col('receipt id'),rn:col('project receipt no'),cn:col('customer name'),cc:col('customer code'),u:col('unit no'),md:col('payment mode'),bk:col('bank'),am:col('amount'),tds:col('tds amount'),tot:col('total amount'),by:col('receipt submitted by')};
+  [['p','Project Name'],['rd','Receipt Dt'],['ri','Receipt Id'],['by','Receipt Submitted By']].forEach(([k,n])=>{if(C[k]<0)throw new Error('Missing column: '+n)});if(C.tot<0&&C.am<0)throw new Error('Missing column: Total Amount');
+  const t=v=>String(v==null?'':v).replace(/[\t\r\n]+/g,' ').trim();const byM={};const R={total:0,months:0,changed:0,removed:0,value:0,skipped:0};const seen=new Set();
+  for(const r of rows.slice(hi+1)){const p=t(r[C.p]);if(!p)continue;const rd=parseDate(r[C.rd]);if(!rd){R.skipped++;continue}
+    const ty=t(r[C.ty])||'Receipt';const key=(ty[0]||'R').toUpperCase()+t(r[C.ri]);if(seen.has(key))continue;seen.add(key);
+    const am=num(r[C.am]),tds=C.tds>=0?num(r[C.tds]):0,tot=C.tot>=0?num(r[C.tot]):am+tds;
+    const o={key,project:p,sub:t(r[C.s]),unit:t(r[C.u]),customer:t(r[C.cn]),code:t(r[C.cc]),type:ty,status:t(r[C.st]),rdate:rd,zdate:parseDate(r[C.zd]),rno:t(r[C.rn]),mode:t(r[C.md]),bank:t(r[C.bk]),amount:Math.round(am*100)/100,tds:Math.round(tds*100)/100,total:Math.round(tot*100)/100,by:t(r[C.by])};
+    (byM[rd.slice(0,7)]=byM[rd.slice(0,7)]||[]).push(RF.map(f=>o[f]).join('\t'));R.total++;R.value+=tot}
+  if(!R.total)throw new Error('No receipts found in the report');
+  const ms=Object.keys(byM).sort();const lo=ms[0],hiM=ms[ms.length-1];
+  const ex=new Map(DB.receipts.map(d=>[d.id,d]));const put=[];
+  ms.forEach(m=>{const rows2=byM[m].sort();const o=ex.get(m);if(!o||JSON.stringify(o.rows)!==JSON.stringify(rows2))put.push({id:m,month:m,rows:rows2,at:nowISO()})});
+  const del=DB.receipts.filter(d=>d.id>=lo&&d.id<=hiM&&!byM[d.id]).map(d=>d.id); // months inside the report's range that now have no receipts
+  R.months=ms.length;R.changed=put.length;R.removed=del.length;R.from=lo;R.to=hiM;
+  if(del.length)await Store.delMany('receipts',del);if(put.length)await Store.putMany('receipts',put);
+  await Store.put('config',Object.assign({},DB.config.find(x=>x.id==='crmMeta')||{},{id:'crmMeta',at:nowISO(),by:ME.email,total:R.total,from:lo,to:hiM}));
+  return R}
+let LAST_CRM=null;
 
 start();
 </script>
