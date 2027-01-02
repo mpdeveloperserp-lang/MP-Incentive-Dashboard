@@ -2687,12 +2687,19 @@ const crmKey=t=>norm(t.erp||t.person);
 const crmRule=()=>((DB.config.find(x=>x.id==='crmSettings')||{}).count)||'all';
 const crmCounts=r=>crmRule()==='realized'?!rcPending(r):true;
 async function setCrmRule(v){await Store.put('config',Object.assign({},DB.config.find(x=>x.id==='crmSettings')||{},{id:'crmSettings',count:v,at:nowISO(),by:ME.email}));await audit('CRM counting rule',v==='realized'?'Realized receipts only':'All receipts');render()}
+// CRM team = employees in group CRM, or whose designation / application role says CRM or RM, plus anyone given a collection target.
+// Only their receipts are shown anywhere in CRM.
+let _ct=null,_ctK='';
+function crmTeam(){const k=STORE_V;if(_ct&&_ctK===k)return _ct;const s=new Set();const isCrm=t=>/\b(crm|rm)\b/i.test(t||'');
+  DB.people.forEach(p=>{if(p.left)return;if(norm(p.group)==='crm'||isCrm(p.designation)||rolesOfPerson(p.id).some(r=>isCrm(r.name))||p.crmName)[p.crmName||p.name,...(p.crmName?[]:(p.aliases||[]))].filter(Boolean).forEach(n=>s.add(norm(n)))});
+  DB.crmtargets.forEach(t=>s.add(crmKey(t)));_ct=s;_ctK=k;return s}
+const crmIn=r=>crmTeam().has(norm(r.by));
 function crmScope(){if(ME.role==='admin'||ME.role==='management'||ME.scope==='all'||!ME.personId)return null;
-  const p=personById(ME.personId)||{};const mine=[p.name,p.shortName,...(p.aliases||[])].filter(Boolean).map(norm);const s=new Set(mine);
+  const p=personById(ME.personId)||{};const mine=p.crmName?[norm(p.crmName)]:[p.name,p.shortName,...(p.aliases||[])].filter(Boolean).map(norm);const s=new Set(mine);
   DB.crmtargets.forEach(t=>{if(mine.includes(norm(t.head))||mine.includes(norm(t.person)))s.add(crmKey(t))});return s}
 function crmAgg(M){const sc=crmScope();const P={};const get=n=>{const k=norm(n)||'(blank)';return P[k]=P[k]||{key:k,name:n||'(blank)',head:'',tV:0,aV:0,n:0,pend:0,rc:[],hasT:false}};
-  DB.crmtargets.filter(t=>t.month===M).forEach(t=>{if(sc&&!sc.has(crmKey(t)))return;const x=get(t.erp||t.person);x.label=t.erp&&norm(t.erp)!==norm(t.person)?t.person:'';x.tV+=num(t.value);x.head=x.head||t.head||'';x.hasT=true});
-  const rc=RCPT().filter(r=>r.month===M&&crmCounts(r)&&(!sc||sc.has(norm(r.by))));
+  DB.crmtargets.filter(t=>t.month===M).forEach(t=>{if(sc&&!sc.has(crmKey(t)))return;const x=get(t.erp||t.person);x.label='';x.tV+=num(t.value);x.head=x.head||t.head||'';x.hasT=true});
+  const rc=RCPT().filter(r=>r.month===M&&crmIn(r)&&crmCounts(r)&&(!sc||sc.has(norm(r.by))));
   rc.forEach(r=>{const x=get(r.by);x.aV+=cr(r.total);x.n++;if(rcPending(r))x.pend+=cr(r.total);x.rc.push(r)});
   const rows=Object.values(P);const T=rows.reduce((s,x)=>{s.tV+=x.tV;s.aV+=x.aV;s.n+=x.n;s.pend+=x.pend;s.yV+=Math.max(x.tV-x.aV,0);return s},{tV:0,aV:0,n:0,pend:0,yV:0});
   return {rows,T,rc}}
@@ -2723,16 +2730,16 @@ function rCrm(){const M=UI.cMonth||(UI.cMonth=curMonth());const A=crmAgg(M),T=A.
     ${heroCard('avail','Collected this month','wallet',T.aV,`${T.n} receipt(s) · ${q==null?'no target set':Math.round(q*100)+'% of target'}`,q||0,"crmDrill('All receipts – '+monthLabel(UI.cMonth),crmAgg(UI.cMonth).rc)")}
     ${heroCard('sold','Yet to collect','hourglass',T.yV,`${rs(T.yV*1e7)}${M===curMonth()?' · '+daysLeft(M)+' day(s) left':''}`,T.tV?T.yV/T.tV:0)}</div>`;
   h+=`<div class="filter-bar"><div class="filter-field"><label>Month</label><select aria-label="Month" onchange="UI.cMonth=this.value;render()">${crmMonths(M)}</select></div>${ME.role==='admin'?`<div class="filter-field" style="flex:0 1 260px"><label>Collected counts</label><select onchange="setCrmRule(this.value)"><option value="all" ${crmRule()==='all'?'selected':''}>All receipts</option><option value="realized" ${crmRule()==='realized'?'selected':''}>Realized receipts only</option></select></div>`:''}<button class="btn btn-ghost" onclick="UI.cMonth=curMonth();render()">Clear filters</button></div>
-   <div class="filter-summary"><span class="filter-chip">${monthLabel(M)}</span>${crmScope()?`<span class="filter-chip">${esc(pname(ME.personId))}</span>`:'<span class="filter-chip">All CRM</span>'}${M===curMonth()?`<span class="filter-note mu">${daysLeft(M)} day(s) left this month</span>`:''}</div>`;
+   <div class="filter-summary"><span class="filter-chip">${monthLabel(M)}</span><span class="filter-chip" title="Employees in group CRM, or with CRM / RM in their designation or application role, plus anyone with a collection target">CRM team only · ${crmTeam().size} person(s)</span>${crmScope()?`<span class="filter-chip">${esc(pname(ME.personId))}</span>`:'<span class="filter-chip">All CRM</span>'}${M===curMonth()?`<span class="filter-note mu">${daysLeft(M)} day(s) left this month</span>`:''}</div>`;
   if(!RCPT().length&&ME.role==='admin')h+=`<div class="card" style="border-left:4px solid var(--accent)"><b>No collection report loaded yet.</b> Upload the IN4 "Collection Register Report (Summary)" on <a href="#" onclick="go('upload');return false">Upload reports</a>.</div>`;
-  const realV=A.rc.filter(r=>!rcPending(r)).reduce((s,r)=>s+cr(r.total),0),pend=RCPT().filter(r=>r.month===M&&rcPending(r)&&(!crmScope()||crmScope().has(norm(r.by)))),temp=A.rc.filter(r=>/temp/i.test(r.type));
+  const realV=A.rc.filter(r=>!rcPending(r)).reduce((s,r)=>s+cr(r.total),0),pend=RCPT().filter(r=>r.month===M&&crmIn(r)&&rcPending(r)&&(!crmScope()||crmScope().has(norm(r.by)))),temp=A.rc.filter(r=>/temp/i.test(r.type));
   const withT=rows.filter(x=>x.tV>0),onT=withT.filter(x=>crmPct(x)>=pace-1e-9).length;
   h+=secTitle('All Key Metrics',true)+`<div class="kpi-grid">
    ${tile({l:'Collection % (value)',v:q==null?'—':Math.round(q*100)+'%',s:`<b>${inr(T.aV)}</b> of ${inr(T.tV)}`,bar:q})}
    ${tile({i:1,t:'t2',l:'Receipts',v:T.n,s:`<span class="${c2.c}">${c2.t}</span> vs ${mShort(prevM)}`,drill:"crmDrill('All receipts – '+monthLabel(UI.cMonth),crmAgg(UI.cMonth).rc)"})}
    ${tile({i:2,t:'t3',l:'Collected value',v:inr(T.aV),s:`${rs(T.aV*1e7)} · <span class="${c1.c}">${c1.t}</span> vs ${mShort(prevM)}`})}
    ${tile({i:3,t:'t2',l:'Realized',v:inr(realV),s:rs(realV*1e7)})}
-   ${tile({i:4,t:'t5',l:'Pending realisation',v:inr(pend.reduce((s,r)=>s+cr(r.total),0)),s:`${pend.length} receipt(s) received / submitted, not yet realized${crmRule()==='realized'?' · not counted':' · counted'}`,drill:pend.length?"crmDrill('Pending realisation – '+monthLabel(UI.cMonth),RCPT().filter(r=>r.month===UI.cMonth&&rcPending(r)))":''})}
+   ${tile({i:4,t:'t5',l:'Pending realisation',v:inr(pend.reduce((s,r)=>s+cr(r.total),0)),s:`${pend.length} receipt(s) received / submitted, not yet realized${crmRule()==='realized'?' · not counted':' · counted'}`,drill:pend.length?"crmDrill('Pending realisation – '+monthLabel(UI.cMonth),RCPT().filter(r=>r.month===UI.cMonth&&crmIn(r)&&rcPending(r)))":''})}
    ${tile({i:5,t:'t4',l:'Avg receipt',v:T.n?inr(T.aV/T.n):'—',s:T.n?rs(T.aV*1e7/T.n):''})}
    ${tile({i:6,t:'t2',l:'On track / achieved',v:onT,s:`of <b>${withT.length}</b> with a target`})}
    ${tile({i:7,t:'t5',l:'Behind target',v:withT.length-onT,s:M===curMonth()?'Below today’s pace':'Below 100% of target'})}
@@ -2742,7 +2749,7 @@ function rCrm(){const M=UI.cMonth||(UI.cMonth=curMonth());const A=crmAgg(M),T=A.
   const tot=rows.reduce((s,x)=>{s.tV+=x.tV;s.aV+=x.aV;s.n+=x.n;s.yV+=Math.max(x.tV-x.aV,0);return s},{tV:0,aV:0,n:0,yV:0});
   h+=secTitle('Target vs collected by CRM person',true)+`<div class="table-card"><div class="row" style="justify-content:space-between;padding:14px 16px"><span class="small mu">${rows.length} person(s) · highest achievement % first · tap a row to see the receipts</span></div>
    <div class="tw" style="max-height:560px;border:0"><table class="stack"><thead><tr><th class="n">#</th><th>CRM person (Receipt Submitted By)</th><th>CRM head</th><th class="n">Target ₹ Cr</th><th class="n">Collected ₹ Cr</th><th class="n">Yet ₹ Cr</th><th class="n">Collected ₹</th><th class="n">Receipts</th><th style="min-width:150px">Achievement %</th><th>Status</th></tr></thead><tbody>
-   ${rows.map((x,i)=>{const y=Math.max(x.tV-x.aV,0);return `<tr style="cursor:pointer" onclick="crmDrill((CRM_ROWS[${i}].label||CRM_ROWS[${i}].name)+' – '+monthLabel(UI.cMonth),CRM_ROWS[${i}].rc)"><td class="n mu">${i+1}</td><td><b>${esc(x.label||x.name)}</b>${x.label?` <span class="small mu">(ERP: ${esc(x.name)})</span>`:''}${!x.hasT&&x.n?' <span class="badge mu" title="No collection target for this name">no target</span>':''}</td><td class="small">${esc(x.head||'')}</td><td class="n">${f2(x.tV)}</td><td class="n">${f2(x.aV)}</td><td class="n" style="${y>0?'color:#C2541B;font-weight:600':''}">${f2(y)}</td><td class="n" style="white-space:nowrap">${rs(x.aV*1e7)}</td><td class="n">${x.n}</td><td>${barCell(x.aV,x.tV)}</td><td>${crmStatus(x,M)}</td></tr>`}).join('')||`<tr><td colspan="10" class="mu">No targets or receipts for ${monthLabel(M)}.</td></tr>`}
+   ${rows.map((x,i)=>{const y=Math.max(x.tV-x.aV,0);return `<tr style="cursor:pointer" onclick="crmDrill((CRM_ROWS[${i}].label||CRM_ROWS[${i}].name)+' – '+monthLabel(UI.cMonth),CRM_ROWS[${i}].rc)"><td class="n mu">${i+1}</td><td><b>${esc(x.name)}</b>${!x.hasT&&x.n?' <span class="badge mu" title="No collection target for this name">no target</span>':''}</td><td class="small">${esc(x.head||'')}</td><td class="n">${f2(x.tV)}</td><td class="n">${f2(x.aV)}</td><td class="n" style="${y>0?'color:#C2541B;font-weight:600':''}">${f2(y)}</td><td class="n" style="white-space:nowrap">${rs(x.aV*1e7)}</td><td class="n">${x.n}</td><td>${barCell(x.aV,x.tV)}</td><td>${crmStatus(x,M)}</td></tr>`}).join('')||`<tr><td colspan="10" class="mu">No targets or receipts for ${monthLabel(M)}.</td></tr>`}
    ${rows.length?`<tr class="tot"><td></td><td colspan="2">Total</td><td class="n">${f2(tot.tV)}</td><td class="n">${f2(tot.aV)}</td><td class="n">${f2(tot.yV)}</td><td class="n" style="white-space:nowrap">${rs(tot.aV*1e7)}</td><td class="n">${tot.n}</td><td>${barCell(tot.aV,tot.tV)}</td><td></td></tr>`:''}</tbody></table></div></div>`;
   // charts
   const C=chartEl();const cr2=rows.filter(x=>x.tV||x.aV).slice(0,15).map(x=>Object.assign({},x,{name:x.label||x.name}));
@@ -2759,7 +2766,7 @@ function rCrm(){const M=UI.cMonth||(UI.cMonth=curMonth());const A=crmAgg(M),T=A.
 
 /* ---------- Collections list ---------- */
 function rCrmRcpt(){const M=UI.rcM||(UI.rcM=UI.cMonth||curMonth());const sc=crmScope();const cu=canCust();
-  let L=RCPT().filter(r=>(M==='all'||r.month===M)&&(!sc||sc.has(norm(r.by))));const all=L;
+  let L=RCPT().filter(r=>(M==='all'||r.month===M)&&crmIn(r)&&(!sc||sc.has(norm(r.by))));const all=L;
   if(UI.rcP)L=L.filter(r=>r.project===UI.rcP);if(UI.rcB)L=L.filter(r=>r.by===UI.rcB);if(UI.rcS)L=L.filter(r=>UI.rcS==='pending'?rcPending(r):!rcPending(r));
   if(UI.rcQ){const q=norm(UI.rcQ);L=L.filter(r=>norm([r.customer,r.code,r.unit,r.rno,r.project,r.sub].join(' ')).includes(q))}
   L=L.slice().sort((a,b)=>b.rdate.localeCompare(a.rdate)||b.key.localeCompare(a.key));const tot=L.reduce((s,r)=>s+r.total,0);CRM_LIST=L;
@@ -2783,22 +2790,21 @@ function rCrmTgt(){const M=UI.ctM||(UI.ctM=curMonth());const L=DB.crmtargets.fil
   return `<div class="card"><div class="row"><h3 style="margin:0">Collection targets</h3><input type="month" value="${M}" onchange="UI.ctM=this.value;render()">
    <span style="flex:1"></span><button class="adm btn or" onclick="$('#ctFile').click()">Upload target Excel</button><input type="file" id="ctFile" accept=".xlsx,.xls" style="display:none" onchange="crmImportTargets(this.files[0])">
    <button class="adm btn gh" onclick="crmTargetTemplate()">Download template</button><button class="adm btn gh" onclick="crmTargetModal()">+ Add row</button><button class="adm btn gh" onclick="loadCrmStarter(false)">Load Dec 2026 RM targets</button>${L.length?`<button class="adm btn gh" onclick="crmCopyTargets()">Copy to next month</button><button class="adm btn rd" onclick="crmClearTargets()">Clear month</button>`:''}</div>
-   <p class="small mu">One row per CRM person per month. Receipts are credited by "Receipt Submitted By" in the IN4 Collection Register, so <b>ERP name</b> must match it exactly (for example Raaghvi's receipts are entered as <b>Sathish R</b>). Leave ERP name blank when it is the same as the person's name. "CRM head" is optional: a head who logs in sees their own people. Uploading replaces the targets for the months in the file.</p>
-   <div class="tw"><table><thead><tr><th>CRM person</th><th>ERP name (Receipt Submitted By)</th><th>CRM head</th><th class="n">Target ₹ Cr</th><th class="n">Target ₹</th><th></th></tr></thead><tbody>
-   ${L.map(t=>`<tr><td><b>${esc(t.person)}</b></td><td>${esc(t.erp||t.person)}${known.size&&!known.has(crmKey(t))?' <span class="badge or" title="No receipt in the Collection Register is submitted by this name">check name</span>':''}</td><td>${esc(t.head||'')}</td>
+   <p class="small mu">One row per CRM person per month. Receipts are credited by "Receipt Submitted By" in the IN4 Collection Register, so the name must be spelled exactly as in IN4 (for example <b>Sathish R</b>, <b>Sruthi T</b>). "CRM head" is optional: a head who logs in sees their own people. Uploading replaces the targets for the months in the file.</p>
+   <div class="tw"><table><thead><tr><th>CRM person (as in IN4 "Receipt Submitted By")</th><th>CRM head</th><th class="n">Target ₹ Cr</th><th class="n">Target ₹</th><th></th></tr></thead><tbody>
+   ${L.map(t=>`<tr><td><b>${esc(t.erp||t.person)}</b>${known.size&&!known.has(crmKey(t))?' <span class="badge or" title="No receipt in the Collection Register is submitted by this name">check name</span>':''}</td><td>${esc(t.head||'')}</td>
      <td class="n">${ed?`<input class="ti" inputmode="decimal" value="${num(t.value)}" onchange="crmTEdit('${t.id}',this.value)">`:f2(t.value)}</td><td class="n small">${rs(num(t.value)*1e7)}</td>
-     <td class="row" style="gap:4px;flex-wrap:nowrap"><button class="adm btn gh sm" onclick="crmTargetModal('${t.id}')">Edit</button><button class="adm btn gh sm" onclick="crmDelTarget('${t.id}')">✕</button></td></tr>`).join('')||`<tr><td colspan="6" class="mu">No collection targets for ${monthLabel(M)}.</td></tr>`}
-   ${L.length?`<tr class="tot"><td colspan="3">Total</td><td class="n">${f2(T)}</td><td class="n small">${rs(T*1e7)}</td><td></td></tr>`:''}</tbody></table></div>
+     <td class="row" style="gap:4px;flex-wrap:nowrap"><button class="adm btn gh sm" onclick="crmTargetModal('${t.id}')">Edit</button><button class="adm btn gh sm" onclick="crmDelTarget('${t.id}')">✕</button></td></tr>`).join('')||`<tr><td colspan="5" class="mu">No collection targets for ${monthLabel(M)}.</td></tr>`}
+   ${L.length?`<tr class="tot"><td colspan="2">Total</td><td class="n">${f2(T)}</td><td class="n small">${rs(T*1e7)}</td><td></td></tr>`:''}</tbody></table></div>
    <datalist id="crmNames">${[...new Set(RCPT().map(r=>r.by))].filter(Boolean).sort().map(n=>`<option>${esc(n)}</option>`).join('')}</datalist></div>`}
 function crmTargetModal(id){const t=id?DB.crmtargets.find(x=>x.id===id):{month:UI.ctM,person:'',head:'',value:0};
   openModal(`<h3>${id?'Edit':'Add'} collection target – ${monthLabel(t.month)}</h3><div class="grid2">
-   <label class="f">CRM person<input id="ctP" value="${esc(t.person)}"></label>
-   <label class="f">ERP name (as in "Receipt Submitted By")<input id="ctE" list="crmNames2" value="${esc(t.erp||'')}" placeholder="same as CRM person"><datalist id="crmNames2">${[...new Set(RCPT().map(r=>r.by))].filter(Boolean).sort().map(n=>`<option>${esc(n)}</option>`).join('')}</datalist></label>
+   <label class="f">CRM person (as in IN4 "Receipt Submitted By")<input id="ctP" list="crmNames2" value="${esc(t.erp||t.person)}"><datalist id="crmNames2">${[...new Set(RCPT().map(r=>r.by))].filter(Boolean).sort().map(n=>`<option>${esc(n)}</option>`).join('')}</datalist></label>
    <label class="f">CRM head (optional)<input id="ctH" value="${esc(t.head||'')}"></label>
    <label class="f">Target value (₹ Cr)<input type="number" step="0.01" id="ctV" value="${num(t.value)}"></label></div>
    <div class="row"><button class="btn or" onclick="crmSaveTarget('${id||''}')">Save</button><button class="btn gh" onclick="closeModal()">Cancel</button></div>`)}
 async function crmSaveTarget(id){const person=$('#ctP').value.trim();if(!person)return toast('Enter the CRM person','err');
-  const t=Object.assign({},id?DB.crmtargets.find(x=>x.id===id):{id:uid(),month:UI.ctM},{person,erp:$('#ctE').value.trim(),head:$('#ctH').value.trim(),value:num($('#ctV').value),by:ME.email,at:nowISO()});
+  const t=Object.assign({},id?DB.crmtargets.find(x=>x.id===id):{id:uid(),month:UI.ctM},{person,erp:'',head:$('#ctH').value.trim(),value:num($('#ctV').value),by:ME.email,at:nowISO()});
   await Store.put('crmtargets',t);await audit(id?'Collection target edited':'Collection target added',`${t.month} ${t.person}: ${t.value} Cr`);closeModal();render()}
 async function crmTEdit(id,v){const t=Object.assign({},DB.crmtargets.find(x=>x.id===id),{value:num(v),by:ME.email,at:nowISO()});await Store.put('crmtargets',t);await audit('Collection target edited',`${t.month} ${t.person}: ${t.value} Cr`);render()}
 async function crmDelTarget(id){if(!confirm('Delete this collection target?'))return;const t=DB.crmtargets.find(x=>x.id===id);await Store.del('crmtargets',id);await audit('Collection target deleted',`${t.month} ${t.person}`);render()}
@@ -2808,15 +2814,16 @@ async function crmCopyTargets(){const [y,m]=UI.ctM.split('-').map(Number);const 
   await Store.delMany('crmtargets',DB.crmtargets.filter(t=>t.month===nm).map(t=>t.id));await Store.putMany('crmtargets',DB.crmtargets.filter(t=>t.month===UI.ctM).map(t=>Object.assign({},t,{id:uid(),month:nm,at:nowISO(),by:ME.email})));
   await audit('Collection targets copied',`${UI.ctM} → ${nm}`);UI.ctM=nm;render()}
 async function crmTargetTemplate(){await ensureXLSX();const L=DB.crmtargets.filter(t=>t.month===UI.ctM);
-  const rows=[['Month (YYYY-MM)','CRM Person','ERP Name (Receipt Submitted By)','CRM Head','Target Value (Cr)']];L.forEach(t=>rows.push([t.month,t.person,t.erp||'',t.head||'',num(t.value)]));
-  if(!L.length){const names=[...new Set(RCPT().filter(r=>r.month>=monthsBack(curMonth(),3)[0]).map(r=>r.by))].filter(Boolean).sort();(names.length?names:['Sruthi T']).forEach(n=>rows.push([UI.ctM,n,n,'',0]))}
-  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:16},{wch:22},{wch:32},{wch:20},{wch:18}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Collection Targets');XLSX.writeFile(wb,`MP_Collection_Targets_${UI.ctM}.xlsx`)}
+  const rows=[['Month (YYYY-MM)','CRM Person (as in IN4)','CRM Head','Target Value (Cr)']];L.forEach(t=>rows.push([t.month,t.erp||t.person,t.head||'',num(t.value)]));
+  if(!L.length){const names=[...new Set(RCPT().filter(r=>r.month>=monthsBack(curMonth(),3)[0]).map(r=>r.by))].filter(Boolean).sort();(names.length?names:['Sruthi T']).forEach(n=>rows.push([UI.ctM,n,'',0]))}
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:16},{wch:26},{wch:20},{wch:18}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Collection Targets');XLSX.writeFile(wb,`MP_Collection_Targets_${UI.ctM}.xlsx`)}
 async function crmImportTargets(file){if(!file)return;try{const wb=await readWorkbook(file);const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true});
   const hi=rows.findIndex(r=>r.some(c=>/^crm person|^person|^name|^rm$/.test(norm(c))));if(hi<0)throw new Error('Header "CRM Person" not found');
   const H=rows[hi].map(norm);const ci=(...ns)=>{for(const n of ns){const i=H.findIndex(h=>h.indexOf(n)===0);if(i>=0)return i}return -1};
   const C={month:ci('month'),per:ci('crm person','rm','person','name'),erp:ci('erp name','receipt submitted'),head:ci('crm head','head','reports to'),value:ci('target value','total target','target','value')};
   const out=[];for(const r of rows.slice(hi+1)){const person=String(r[C.per]||'').trim();if(!person||/^total/i.test(person))continue;const value=num(r[C.value]);
-    out.push({id:uid(),month:parseMonth(C.month>=0?r[C.month]:'')||UI.ctM,person,erp:C.erp>=0?String(r[C.erp]||'').trim():'',head:C.head>=0?String(r[C.head]||'').trim():'',value,by:ME.email,at:nowISO()})}
+    const erpN=C.erp>=0?String(r[C.erp]||'').trim():'';
+    out.push({id:uid(),month:parseMonth(C.month>=0?r[C.month]:'')||UI.ctM,person:erpN||person,erp:'',head:C.head>=0?String(r[C.head]||'').trim():'',value,by:ME.email,at:nowISO()})}
   if(!out.length)throw new Error('No target rows found');const months=[...new Set(out.map(t=>t.month))];
   if(DB.crmtargets.some(t=>months.includes(t.month))&&!confirm(`Replace existing collection targets for ${months.map(monthLabel).join(', ')}?`))return;
   await Store.delMany('crmtargets',DB.crmtargets.filter(t=>months.includes(t.month)).map(t=>t.id));await Store.putMany('crmtargets',out);
@@ -2844,21 +2851,37 @@ async function importCollectionWB(wb){const ws=wb.Sheets[wb.SheetNames[0]];const
   await Store.put('config',Object.assign({},DB.config.find(x=>x.id==='crmMeta')||{},{id:'crmMeta',at:nowISO(),by:ME.email,total:R.total,from:lo,to:hiM}));
   return R}
 let LAST_CRM=null;
-// Dec 2026 targets from "RMwise - Target vs Collection Report - Dec'26" (Total Target column). Raaghvi's receipts are entered in IN4 as Sathish R.
-const STARTER_CRM=[['Raaghvi','Sathish R',6.62],['Sruthi','Sruthi T',4.80],['Jhalak','Jhalak B',7.47],['Arul Lenin','Arul Lenin I',0.95],['Hafeez Ahmed','Hafeez Ahmed I',0],['Anusuya','Anusuya M',0],['Sathish P','Sathish P',0]];
-async function loadCrmStarter(auto){if(ME.role!=='admin')return;if(auto&&DB.config.find(x=>x.id==='starterCrm'))return;
+// Dec 2026 targets from "RMwise - Target vs Collection Report - Dec'26" (Total Target column).
+const STARTER_CRM=[['Sathish R',6.62],['Sruthi T',4.80],['Jhalak B',7.47],['Arul Lenin I',0.95],['Hafeez Ahmed I',0],['Anusuya M',0],['Sathish P',0]];
+// one name per CRM person: the IN4 "Receipt Submitted By" name (older rows with a separate display name are folded into it)
+async function crmFixNames(){if(ME.role!=='admin')return;const fx=DB.crmtargets.filter(t=>t.erp).map(t=>Object.assign({},t,{person:t.erp,erp:''}));if(fx.length)await Store.putMany('crmtargets',fx)}
+// CRM team in the common Employee List (group CRM), added once
+const CRM_TEAM=['Sathish R','Sruthi T','Jhalak B','Arul Lenin I','Hafeez Ahmed I','Anusuya M','Sathish P'];
+async function crmAddTeam(auto){if(ME.role!=='admin')return 0;if(auto&&DB.config.find(x=>x.id==='starterCrmTeam'))return 0;
+  // a sales employee may already use the same spelling (e.g. "Sathish R" is also how IN4 books Sathish Kumar R), so such a CRM person gets "(CRM)" in the employee name; crmName links them to their receipts
+  const add=CRM_TEAM.filter(n=>!DB.people.some(p=>norm(p.crmName||'')===norm(n)||(norm(p.name)===norm(n)&&p.group==='CRM'))).map(n=>{const clash=DB.people.some(p=>norm(p.name)===norm(n)||(p.aliases||[]).some(a=>norm(a)===norm(n)));
+    return {id:uid(),name:clash?n+' (CRM)':n,crmName:n,group:'CRM',designation:'',company:'MP Developers',active:true,aliases:[],appRoles:[],createdAt:nowISO()}});
+  if(add.length)await Store.putMany('people',add);await Store.put('config',{id:'starterCrmTeam',at:nowISO(),by:ME.email});if(add.length)await audit('Employees added',`CRM team: ${add.map(p=>p.name).join(', ')}`);if(!auto){toast(add.length?add.length+' CRM employee(s) added':'CRM team already in the Employee List');render()}return add.length}
+// Sathish R (CRM) and Sathish Kumar R (Sales) are two different people: the old alias that sent "Sathish R" bookings to Sathish Kumar R is removed once
+async function fixSathish(){if(ME.role!=='admin'||DB.config.find(x=>x.id==='fixSathish'))return;
+  const put=[];DB.people.forEach(p=>{if(norm(p.name)!=='sathish r'&&(p.aliases||[]).some(a=>norm(a)==='sathish r'))put.push(Object.assign({},p,{aliases:p.aliases.filter(a=>norm(a)!=='sathish r')}));
+    if(norm(p.crmName||'')==='sathish r'&&norm(p.name)!=='sathish r'&&!DB.people.some(x=>x.id!==p.id&&norm(x.name)==='sathish r'))put.push(Object.assign({},p,{name:'Sathish R',crmName:'Sathish R',group:'CRM'}))});
+  if(put.length)await Store.putMany('people',put);
+  const bk=DB.bookings.filter(b=>norm(b.bookedBy)==='sathish r'&&!(b.stamp&&b.stamp.by==='manual')).map(b=>Object.assign({},b,{stamp:computeStamp(b)}));if(bk.length)await Store.putMany('bookings',bk);
+  await Store.put('config',{id:'fixSathish',at:nowISO(),by:ME.email});await audit('Names separated',`Sathish R (CRM) and Sathish Kumar R (Sales) are different people · ${bk.length} "Sathish R" booking(s) re-linked`)}
+async function loadCrmStarter(auto){if(ME.role!=='admin')return;if(auto){await crmFixNames();await fixSathish();await crmAddTeam(true)}if(auto&&DB.config.find(x=>x.id==='starterCrm'))return;
   if(!auto&&!confirm('Load the December 2026 collection targets (RM-wise report)? Existing December 2026 collection targets will be replaced.'))return;
   await Store.delMany('crmtargets',DB.crmtargets.filter(t=>t.month==='2026-12').map(t=>t.id));
-  await Store.putMany('crmtargets',STARTER_CRM.map(([person,erp,value])=>({id:uid(),month:'2026-12',person,erp,head:'',value,by:ME.email,at:nowISO()})));
+  await Store.putMany('crmtargets',STARTER_CRM.map(([person,value])=>({id:uid(),month:'2026-12',person,erp:'',head:'',value,by:ME.email,at:nowISO()})));
   await Store.put('config',{id:'starterCrm',at:nowISO(),by:ME.email});await audit('Collection targets uploaded','Dec 2026 RM-wise targets: '+STARTER_CRM.length+' rows (₹19.84 Cr)');if(!auto){toast('December 2026 collection targets loaded');render()}}
 
 /* ---------- CRM: My dashboard & Performance ---------- */
 // who "me" is in CRM: the CRM target row (person or ERP name) or receipt name that matches the logged-in employee; admin / management can pick anyone
-function crmPeople(){const m=new Map();DB.crmtargets.forEach(t=>{const k=crmKey(t);if(!m.has(k)||t.month>(m.get(k).month||''))m.set(k,{key:k,name:t.person,erp:t.erp||t.person,month:t.month})});
-  RCPT().filter(r=>r.month>=monthsBack(curMonth(),6)[0]).forEach(r=>{const k=norm(r.by);if(k&&k!=='admin admin'&&!m.has(k))m.set(k,{key:k,name:r.by,erp:r.by,month:''})});
-  return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name))}
+function crmPeople(){const m=new Map();DB.crmtargets.filter(t=>t.person||t.erp).forEach(t=>{const k=crmKey(t);if(!m.has(k)||t.month>(m.get(k).month||''))m.set(k,{key:k,name:t.erp||t.person,erp:t.erp||t.person,month:t.month})});
+  RCPT().filter(r=>r.month>=monthsBack(curMonth(),6)[0]&&crmIn(r)).forEach(r=>{const k=norm(r.by);if(k&&!m.has(k))m.set(k,{key:k,name:r.by,erp:r.by,month:''})});
+  return [...m.values()].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')))}
 function crmMe(){const all=crmPeople();if(UI.cme&&!crmScope()){const f=all.find(x=>x.key===UI.cme);if(f)return f}
-  const p=ME.personId?personById(ME.personId):null;if(p){const nm=[p.name,p.shortName,...(p.aliases||[])].filter(Boolean).map(norm);const f=all.find(x=>nm.includes(x.key)||nm.includes(norm(x.name)));if(f)return f}
+  const p=ME.personId?personById(ME.personId):null;if(p){const nm=p.crmName?[norm(p.crmName)]:[p.name,p.shortName,...(p.aliases||[])].filter(Boolean).map(norm);const f=all.find(x=>nm.includes(x.key)||nm.includes(norm(x.name)));if(f)return f}
   return null}
 const crmLbl=x=>x.label||x.name;
 function rCrmMe(){const M=UI.cMonth||(UI.cMonth=curMonth());const me=crmMe();const pick=!crmScope();
@@ -2879,7 +2902,7 @@ function rCrmMe(){const M=UI.cMonth||(UI.cMonth=curMonth());const me=crmMe();con
     ${hc('sold','Yet to collect','hourglass',T.yV,`${rs(T.yV*1e7)}${M===curMonth()?' · '+daysLeft(M)+' day(s) left':''}`,T.tV?T.yV/T.tV:0)}</div>`;
   h+=secTitle('My numbers',true)+`<div class="kpi-grid">${tile({l:'Receipts',v:mine.n,s:`${inr(mine.aV)} · ${rs(mine.aV*1e7)}`,drill:"crmDrill('My receipts – '+monthLabel(UI.cMonth),CRM_ME_RC)"})}
     ${tile({i:1,t:'t2',l:'Collection %',v:crmPct(mine)==null?'—':Math.round(crmPct(mine)*100)+'%',s:M===curMonth()?`Pace needed today: ${Math.round(paceOf(M)*100)}%`:'',bar:crmPct(mine)})}
-    ${tile({i:2,t:'t5',l:'Pending realisation',v:inr(RCPT().filter(r=>r.month===M&&rcPending(r)&&norm(r.by)===me.key).reduce((s,r)=>s+cr(r.total),0)),s:'Received / submitted, not yet realized'})}
+    ${tile({i:2,t:'t5',l:'Pending realisation',v:inr(RCPT().filter(r=>r.month===M&&crmIn(r)&&rcPending(r)&&norm(r.by)===me.key).reduce((s,r)=>s+cr(r.total),0)),s:'Received / submitted, not yet realized'})}
     ${tile({i:3,t:'t3',l:'Rank this month',v:rank?'#'+rank:'—',s:rank?`of ${peers.length} CRM person(s) · target met, then value`:'No target this month'})}
     ${tile({i:4,t:'t4',l:'Vs last month',v:`<span class="${c.c}">${c.t}</span>`,s:prev?inr(prev.aV)+' in '+mShort(monthsBack(M,2)[0]):'No receipts last month'})}</div>`;
   if(team.length)h+=secTitle('My team',true)+`<div class="table-card"><div class="tw" style="max-height:none;border:0"><table class="stack"><thead><tr><th>Name</th><th class="n">Target ₹ Cr</th><th class="n">Collected ₹ Cr</th><th class="n">Yet ₹ Cr</th><th class="n">Receipts</th><th style="min-width:140px">Achievement %</th></tr></thead><tbody>
