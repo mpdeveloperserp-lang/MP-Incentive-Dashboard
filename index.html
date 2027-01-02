@@ -723,6 +723,17 @@ tbody td select{height:28px;padding:2px 6px}
 .in4-tree th{background:#DCE8F8;text-align:center}.in4-tree td.c,.in4-tree th.c{text-align:center}.in4-tree td{padding:4px 10px;font-size:12.5px}
 .in4-tree tr.mm-mod td{background:#F7F8FB}
 @media (max-width:900px){.in4-dual{grid-template-columns:1fr}.in4-prof{grid-template-columns:1fr}.in4-row{flex-wrap:wrap}}
+.mob-mods{display:none}
+@media (max-width:980px){
+ .mob-mods{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#fff;border-bottom:1px solid #E3E5EE;position:sticky;top:0;z-index:30}
+ .mm-brand b{font-size:13px;color:#2B2A8C;white-space:nowrap}
+ .mm-seg{flex:1;display:flex;gap:4px;background:#F4F5FA;border-radius:10px;padding:3px}
+ .mm-seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;border:0;background:transparent;padding:7px 4px;border-radius:8px;font:600 12.5px inherit;font-family:inherit;color:#4B5563}
+ .mm-seg button svg{width:15px;height:15px}
+ .mm-seg button.on{background:#E87B25;color:#fff}
+ .mm-out{border:1px solid #E3E5EE;background:#fff;border-radius:8px;width:34px;height:34px;display:grid;place-items:center;color:#333}.mm-out svg{width:17px;height:17px}
+ .topbar{display:none}
+}
 @media (max-width:980px){.maincol>main{padding:8px 10px 90px}}
 </style>
 </head>
@@ -745,6 +756,7 @@ tbody td select{height:28px;padding:2px 6px}
       <div id="acctBox" style="margin-top:6px"></div>
     </div>
   </div>
+<div class="mob-mods" id="mobMods"></div>
 <main id="main"><div id="demoBar" style="display:none"></div><div id="app"></div></main>
 </div>
 </div>
@@ -1118,6 +1130,7 @@ function navGo(id){closePops();if(id==='_theme')return toggleTheme();if(id==='_p
 function renderShell(){
   const mod=curMod(),mods=modsAllowed();
   const vis=NAV.filter(n=>(!n.mod||n.mod===mod)&&(n.group?true:navShow(n)||(n.id==='users'&&access('access')!=='none')));const out=[];
+  $('#mobMods').innerHTML=mods.length>1?`<div class="mm-brand"><b>MP Achieve</b></div><div class="mm-seg">${mods.map(([m,l,ic])=>`<button type="button" class="${m===mod?'on':''}" onclick="setMod('${m}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ic}</svg>${l}</button>`).join('')}</div><button type="button" class="mm-out" title="Logout" aria-label="Logout" onclick="doLogout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5"/><path d="M15 12H4"/></svg></button>`:`<div class="mm-brand" style="flex:1"><b>MP Achieve</b></div><button type="button" class="mm-out" title="Logout" onclick="doLogout()">⎋</button>`;
   $('#sbRail').innerHTML=mods.map(([m,l,ic])=>`<button type="button" class="rl ${m===mod?'on':''}" onclick="setMod('${m}')" title="${l}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic}</svg><span>${l}</span></button>`).join('');
   out.push(`<div class="sb-mod">${(mods.find(x=>x[0]===mod)||['','Menu'])[1]}</div>`);
   vis.forEach((n,i)=>{if(n.group){const nx=vis.slice(i+1).find(x=>x.group||navVisible(x));if(!nx||nx.group)return;out.push(`<div class="sb-lbl"><span>${n.group}</span></div>`)}else out.push(navItem(n,'sb-item'))});
