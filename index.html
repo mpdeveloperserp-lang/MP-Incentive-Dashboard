@@ -2997,18 +2997,23 @@ async function saveModules(pid){const pages={};document.querySelectorAll('.in4-t
 
 /* ---- Set User Password ---- */
 function rSetPw(){const pid=UI.pwP||'';const p=pid?personById(pid):null;
-  let h=`<h2 class="in4-h">Set User Password</h2><div class="in4-card"><div class="in4-row"><label>Employee <span class="rq">*</span></label>${empSelect(pid,"UI.pwP=this.value;render()",x=>x.email)}</div>`;
-  if(p)h+=`<div class="in4-row"><label>Login (Mail ID)</label><b>${esc(p.email)}</b></div>
+  let h=`<h2 class="in4-h">Set User Password</h2><div class="in4-card"><div class="in4-row"><label>Employee <span class="rq">*</span></label>${empSelect(pid,"UI.pwP=this.value;render()",x=>!x.left)}</div>`;
+  if(p)h+=`<div class="in4-row"><label>Login (Mail ID) <span class="rq">*</span></label>${p.email?`<b>${esc(p.email)}</b>`:`<input type="email" id="spwE" placeholder="name@mpdevelopers.com" style="max-width:280px"><span class="small mu">No Mail ID yet — it will be saved to the employee</span>`}</div>
     <div class="in4-row"><label>New Password <span class="rq">*</span></label><input type="password" id="spw1" autocomplete="new-password" style="max-width:280px"></div>
     <div class="in4-row"><label>Confirm Password <span class="rq">*</span></label><input type="password" id="spw2" autocomplete="new-password" style="max-width:280px"></div>
     <div class="in4-act" style="justify-content:flex-start;padding-left:170px"><button class="btn btn-accent" onclick="doSetPw('${pid}')">Submit</button><button class="btn" onclick="doResetPw('${pid}')">Send reset link instead</button></div>`;
   h+=`</div><p class="small mu">Submit creates the sign-in for a new user with this password. For someone who already has a sign-in, use <b>Send reset link</b> — they get a mail to choose a new password (the browser cannot overwrite an existing password for security reasons).</p>`;
   return h}
-async function doSetPw(pid){const p=personById(pid);const a=$('#spw1').value,b=$('#spw2').value;if(a.length<6)return toast('Password must be at least 6 characters','err');if(a!==b)return toast('Passwords do not match','err');
-  if(DEMO)return toast('Demo mode — passwords are not used');
+async function spwEnsureMail(pid){let p=personById(pid);if(p.email)return p;const e=($('#spwE')?$('#spwE').value:'').trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('Enter the employee\'s Mail ID','err');return null}
+  if(DB.people.some(x=>x.id!==pid&&(x.email||'').toLowerCase()===e)){toast('This Mail ID is already used by another employee','err');return null}
+  p=Object.assign({},p,{email:e});await Store.put('people',p);await audit('Employee edited',`${p.name} · Mail ID ${e}`);return p}
+async function doSetPw(pid){const a=$('#spw1').value,b=$('#spw2').value;if(a.length<6)return toast('Password must be at least 6 characters','err');if(a!==b)return toast('Passwords do not match','err');
+  const p=await spwEnsureMail(pid);if(!p)return;
+  if(DEMO){await syncUserDoc(pid);render();return toast('Demo mode — Mail ID saved, passwords are not used')}
   try{await createLogin(p.email,a);await syncUserDoc(pid);await audit('Password set',p.email);toast('Sign-in created for '+p.email);render()}
   catch(e){if(e.code==='auth/email-already-in-use'){if(confirm(p.email+' already has a sign-in. Send them a password reset mail instead?'))doResetPw(pid)}else toast(e.message,'err')}}
-async function doResetPw(pid){const p=personById(pid);if(DEMO)return toast('Demo mode — no mail is sent');try{await auth.sendPasswordResetEmail(p.email);await audit('Password reset mail sent',p.email);toast('Reset mail sent to '+p.email)}catch(e){toast(e.message,'err')}}
+async function doResetPw(pid){const p=await spwEnsureMail(pid);if(!p)return;if(DEMO)return toast('Demo mode — no mail is sent');try{await auth.sendPasswordResetEmail(p.email);await audit('Password reset mail sent',p.email);toast('Reset mail sent to '+p.email)}catch(e){toast(e.message,'err')}}
 
 /* ---- App Role permissions as IN4 dual list ---- */
 function permDual(pages){pages=pages||{};const L=[],R=[];modTree().forEach(([m,l,ids])=>ids.forEach(id=>{const lbl=`${l} – ${plab(id)}`;const a=pages[id];
